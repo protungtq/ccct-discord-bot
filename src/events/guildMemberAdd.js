@@ -7,6 +7,7 @@ const { deliverWelcome } = require('../services/welcome');
 module.exports = {
   name: Events.GuildMemberAdd,
   async execute(member, client) {
+    console.log('[welcome] Thành viên mới vào: ' + member.user.tag + ' (' + member.id + ')');
     // --- Gán credit mời bạn: đối chiếu invites trước/sau ---
     try {
       const cached = client.inviteCache && client.inviteCache.get(member.guild.id);

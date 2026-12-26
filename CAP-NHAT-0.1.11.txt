@@ -1,0 +1,5 @@
+Điêu Thuyền 0.1.11
+- Thêm log khi thành viên mới vào, DM chào thành công/thất bại kèm mã lỗi, nhật ký admin.
+- Botkeep: Sync Merge rồi Restart. Kiểm log thấy [welcome] Thành viên mới vào.
+- Nếu không thấy log: bật Server Members Intent trong Developer Portal > Bot, rồi Restart.
+- Nếu DM thất bại mã 50007: thành viên khóa DM từ thành viên server.

@@ -68,7 +68,7 @@ async function deliverWelcome(member) {
     await member.send({ embeds: [e] });
     result.dm = true;
   } catch (err) {
-    // Thành viên khóa DM: không đăng bù ra kênh chung, chỉ ghi nhật ký admin.
+    console.warn('[welcome] DM thất bại cho ' + member.id + ' mã ' + (err.code||'?') + ': ' + err.message);
     result.dm = false;
   }
   try {
@@ -86,8 +86,10 @@ async function deliverWelcome(member) {
       result.logged = true;
     }
   } catch (err) {
+    console.warn('[welcome] Ghi nhật ký thất bại mã ' + (err.code||'?') + ': ' + err.message);
     result.logged = false;
   }
+  console.log('[welcome] ' + member.user.tag + ' dm=' + result.dm + ' logged=' + result.logged);
   return result;
 }
 
