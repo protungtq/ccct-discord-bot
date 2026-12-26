@@ -15,7 +15,7 @@ Bot discord.js nhiều chức năng cho cộng đồng CCCT, viết dạng modul
 | Mini game đoán số | Admin `/doanso batdau`; member chat số để đoán, bot gợi ý lớn/nhỏ, đoán đúng +100 XP |
 | Quay thưởng | Admin `/quay` — random từ tập người điểm danh hôm nay hoặc toàn bộ thành viên |
 | Thông báo | Admin `/thongbao` — đăng embed thông báo |
-| Welcome | Tự chào member mới ở kênh chào mừng |
+| Welcome | Chào member mới qua DM riêng + nhật ký im lặng kênh admin, không đăng chat chung |
 | Chống spam/lọc link | >5 tin/5 giây → timeout 60s + ghi mod-log; lọc link bật trong `.env` (`LINK_FILTER=on`) |
 
 Quyền Admin của bot = có quyền Administrator của Discord **hoặc** có role tên `Admin` / `Mod` (đổi được trong `.env`).
@@ -62,7 +62,7 @@ Chạy trên VPS Linux rẻ (Ubuntu) là ổn định nhất; chạy trên PC c�
 
 Repo này chứa code nguồn để nền tảng host tự `npm install` rồi chạy `npm start`:
 - Nối repo này vào nền tảng (Deploy from GitHub), chọn profile Discord bot / Node.js.
-- Điền biến môi trường trên nền tảng (không commit file `.env` vào repo): `DISCORD_TOKEN`, `CLIENT_ID`, `GUILD_ID` (để trống = đăng ký lệnh toàn cục), `WELCOME_CHANNEL_ID`, `MOD_LOG_CHANNEL_ID`, `TICKET_CATEGORY_ID`, `LINK_FILTER`, `ADMIN_ROLES`.
+- Điền biến môi trường trên nền tảng (không commit file `.env` vào repo): `DISCORD_TOKEN`, `CLIENT_ID`, `GUILD_ID` (để trống = đăng ký lệnh toàn cục), `WELCOME_LOG_CHANNEL_ID` (kênh riêng admin, trống = tự tìm mod-chat), `MOD_LOG_CHANNEL_ID`, `TICKET_CATEGORY_ID`, `LINK_FILTER`, `ADMIN_ROLES`.
 - Lệnh slash đã đăng ký lên Discord từ lần deploy trước nên không cần chạy `npm run deploy` lại, trừ khi thêm/sửa lệnh.
 - Dữ liệu (`data/db.json`) không nằm trong repo — copy file này từ máy đang chạy sang nền tảng khi chuyển host, và đừng chạy 2 bot cùng 1 token cùng lúc.
 

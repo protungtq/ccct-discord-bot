@@ -9,7 +9,9 @@ module.exports = {
   token: process.env.DISCORD_TOKEN || '',
   clientId: process.env.CLIENT_ID || '',
   guildId: process.env.GUILD_ID || '',
-  welcomeChannelId: process.env.WELCOME_CHANNEL_ID || '',
+  // Chào mừng riêng tư (0.1.10): DM riêng + nhật ký kênh admin riêng.
+  // WELCOME_CHANNEL_ID cũ không còn dùng (không đăng chat chung nữa).
+  welcomeLogChannelId: process.env.WELCOME_LOG_CHANNEL_ID || '',
   modLogChannelId: process.env.MOD_LOG_CHANNEL_ID || '',
   ticketCategoryId: process.env.TICKET_CATEGORY_ID || '',
   // Cổng xác minh (gom bot 0.1.9): mặc định khớp server CCCT, ghi đè bằng env khi cần

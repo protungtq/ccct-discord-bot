@@ -1,0 +1,35 @@
+CCCT Discord Bot — Bản cập nhật 0.1.10 (chào mừng riêng tư)
+============================================================
+
+THAY ĐỔI CHÍNH (bố chốt 26/12/2026):
+1. Tin chào thành viên mới gửi qua DM RIÊNG cho người đó, không đăng
+   ở kênh chat chung (#chem-gio) nữa — hết cảnh noti/rối kênh chung.
+2. Bot ghi 1 dòng nhật ký IM LẶNG (không ping ai) vào kênh riêng của
+   admin (#mod-chat, hoặc WELCOME_LOG_CHANNEL_ID nếu đặt) để admin
+   biết có thành viên mới. Bot chỉ ghi khi kênh đó thật sự riêng tư
+   (@everyone bị cấm xem); kênh công khai thì tự bỏ qua.
+3. Thành viên khóa DM: bot KHÔNG đăng bù ra kênh chung, chỉ ghi nhật
+   ký admin là DM bị khóa để admin hỗ trợ tay nếu cần.
+4. Nội dung chào giữ nguyên phần cổng xác minh: Tân binh -> đọc
+   #noi-quy, bấm ✅ -> Quân sĩ, kèm điểm danh/giftcode/ticket.
+
+LƯU Ý:
+- Đại Kiều (Carl-bot) vẫn đang chào ở #chem-gio trong lúc test. Muốn
+  hết hẳn tin chào ở chat chung thì sau khi test đạt phải TẮT Welcome
+  của Carl-bot trên dashboard (bước gỡ bot cũ ở CAP-NHAT-0.1.9.txt).
+- Kiểm tra #mod-chat đã cấm @everyone xem chưa; chưa cấm thì bot sẽ
+  không ghi nhật ký (DM vẫn gửi bình thường).
+
+CÁCH CẬP NHẬT TRÊN BOTKEEP (không thêm lệnh slash, không cần deploy.bat):
+1. Botkeep -> server CCCT -> Sync từ GitHub, chọn MERGE
+   (tuyệt đối KHÔNG chọn Replace — sẽ mất data/db.json).
+2. Restart bot.
+3. TEST bằng tài khoản phụ:
+   - Vào server: nhận role Tân binh + tin chào trong DM riêng,
+     KHÔNG có tin chào Điêu Thuyền ở #chem-gio.
+   - #mod-chat có 1 dòng nhật ký, không ping ai.
+   - Khóa DM rồi vào lại bằng tài khoản phụ khác: không có tin chào
+     ở kênh chung, #mod-chat ghi DM bị khóa.
+   - Bấm ✅ ở #noi-quy: lên Quân sĩ, mất Tân binh như bản 0.1.9.
+4. Test đạt mới tắt Welcome + Reaction Roles của Carl-bot và panel
+   Tickets v2, rồi mới gỡ 2 bot cũ.
