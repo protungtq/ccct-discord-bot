@@ -1,14 +1,20 @@
 'use strict';
-// Chào mừng riêng tư (0.1.10, bố chốt 26/12/2026):
-// - Gửi DM riêng cho thành viên mới (chỉ người đó thấy).
-// - Ghi nhật ký im lặng vào kênh riêng của admin (mod-chat /
-//   WELCOME_LOG_CHANNEL_ID) với allowedMentions rỗng: không ping ai,
-//   không noti cả server, tuyệt đối không đăng ở kênh chat chung.
-// - Chỉ ghi nhật ký khi kênh đích thật sự riêng tư (@everyone bị
-//   cấm ViewChannel); kênh công khai thì bỏ qua để không lộ tin chào.
-const { PermissionFlagsBits } = require('discord.js');
+// Chào mừng riêng tư (0.1.12, bố chốt 26/12/2026):
+// Chuỗi đảm bảo gửi được nội dung chào Tân binh, không làm phiền mem khác:
+//   1) Nhắn riêng (DM) cho thành viên mới — chỉ người đó thấy.
+//   2) DM bị khóa (mã 50007, rất thường gặp) -> tự tạo KÊNH RIÊNG
+//      "chao-<tên>" chỉ thành viên mới + admin/Mưu sĩ + bot thấy,
+//      gửi nguyên văn tin chào vào đó. Kênh tự xóa khi bấm ✅ lên
+//      Quân sĩ, hoặc quét dọn khi quá 48 giờ lúc bot khởi động.
+//   3) Cả hai đều hỏng (thiếu quyền Manage Channels...) -> ghi nhật ký
+//      im lặng ở kênh riêng admin để BQT hỗ trợ tay.
+// Tuyệt đối không đăng ở kênh chat chung, không ping/noti cả server.
+const { ChannelType, PermissionFlagsBits } = require('discord.js');
 const config = require('../config');
-const { embed, findModChannel } = require('../utils');
+const { findModChannel } = require('../utils');
+
+const WELCOME_TOPIC_PREFIX = 'dieuthuyen-welcome:';
+const WELCOME_CHANNEL_TTL_MS = 48 * 60 * 60 * 1000;
 
 function findChannelByName(guild, re) {
   return (
@@ -16,24 +22,21 @@ function findChannelByName(guild, re) {
   );
 }
 
-function buildWelcomeEmbed(member) {
+// Nguyên văn nội dung bố chốt; "kênh nội quy"/"kênh hỏi đáp" thay bằng
+// mention kênh thật (bấm vào nhảy thẳng tới) khi tìm thấy trong server.
+function buildWelcomeText(member) {
   const guild = member.guild;
   const noiQuy = findChannelByName(guild, /(^|-)noi-quy$/);
-  const hoTro = findChannelByName(guild, /(^|-)(ho-tro|hoi-dap)$/);
-  return embed(
-    'Chào mừng bạn đến với Chủ Công Cứu Thành! 🏯',
-    'Chào ' +
-      member.toString() +
-      ', mừng bạn gia nhập Chủ Công Cứu Thành!\n' +
-      'Bạn đang là **Tân binh** — ghé ' +
-      (noiQuy ? noiQuy.toString() : 'kênh nội quy') +
-      ' đọc luật và bấm ✅ xác nhận để được phong **Quân sĩ**, mở toàn bộ kênh nhé.\n' +
-      'Lên Quân sĩ rồi thì nhớ /diemdanh mỗi ngày để tích XP lên cấp, đua top mời bạn và săn giftcode. ' +
-      'Thắc mắc gì cứ qua ' +
-      (hoTro ? hoTro.toString() : 'kênh hỗ trợ') +
-      ' hoặc mở ticket, đội Mưu sĩ trực hỗ trợ mỗi ngày. Chúc bạn cứu thành vui vẻ! 🔥',
-    0x57f287
-  ).setThumbnail(member.user.displayAvatarURL());
+  const hoiDap = findChannelByName(guild, /(^|-)(hoi-dap|ho-tro)$/);
+  return (
+    '🏯 Chào mừng ' + member.toString() + ' đến với Chủ Công Cứu Thành VTC!!\n' +
+    'Bạn đang là **Tân binh** — ghé ' +
+    (noiQuy ? noiQuy.toString() : 'kênh nội quy') +
+    ' đọc luật và bấm ✅ xác nhận để được phong **Quân sĩ**, mở toàn bộ kênh nhé.\n' +
+    'Thắc mắc gì cứ qua ' +
+    (hoiDap ? hoiDap.toString() : 'kênh hỏi đáp') +
+    ', đội Mưu sĩ trực hỗ trợ mỗi ngày. Chúc bạn cứu thành vui vẻ! 🔥'
+  );
 }
 
 // Kênh riêng tư = @everyone bị cấm xem. Không xác minh được thì coi
@@ -60,37 +63,199 @@ function findWelcomeLogChannel(guild) {
   return findModChannel(guild);
 }
 
-// Trả về { dm: bool, logged: bool } để test/log.
-async function deliverWelcome(member) {
-  const result = { dm: false, logged: false };
-  const e = buildWelcomeEmbed(member);
+function staffOverwrites(guild) {
+  const list = [];
+  if (!guild.roles || !guild.roles.cache || typeof guild.roles.cache.find !== 'function') {
+    return list;
+  }
+  for (const name of config.adminRoles) {
+    const role = guild.roles.cache.find((r) => r.name === name);
+    if (role) {
+      list.push({
+        id: role.id,
+        allow: [
+          PermissionFlagsBits.ViewChannel,
+          PermissionFlagsBits.SendMessages,
+          PermissionFlagsBits.ReadMessageHistory,
+        ],
+      });
+    }
+  }
+  return list;
+}
+
+function welcomeChannelName(member) {
+  const base = String((member.user && member.user.username) || member.id)
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 80);
+  return 'chao-' + (base || member.id);
+}
+
+function findWelcomeChannel(guild, memberId) {
+  const topic = WELCOME_TOPIC_PREFIX + memberId;
+  return (
+    guild.channels.cache.find(
+      (c) => c.isTextBased && c.isTextBased() && c.topic === topic
+    ) || null
+  );
+}
+
+// Tạo (hoặc dùng lại) kênh riêng cho thành viên mới và gửi tin chào vào đó.
+// Chỉ thành viên đó + admin/Mưu sĩ + bot thấy; @everyone bị cấm xem.
+async function deliverWelcomeViaPrivateChannel(member, text) {
+  const guild = member.guild;
+  let channel = findWelcomeChannel(guild, member.id);
+  if (!channel) {
+    const noiQuy = findChannelByName(guild, /(^|-)noi-quy$/);
+    const parentId =
+      config.welcomeCategoryId || (noiQuy && noiQuy.parentId) || undefined;
+    const overwrites = [
+      { id: guild.id, deny: [PermissionFlagsBits.ViewChannel] },
+      {
+        id: member.id,
+        allow: [
+          PermissionFlagsBits.ViewChannel,
+          PermissionFlagsBits.SendMessages,
+          PermissionFlagsBits.ReadMessageHistory,
+        ],
+      },
+      ...staffOverwrites(guild),
+    ];
+    const meId = guild.members && guild.members.me && guild.members.me.id;
+    if (meId) {
+      overwrites.push({
+        id: meId,
+        allow: [
+          PermissionFlagsBits.ViewChannel,
+          PermissionFlagsBits.SendMessages,
+          PermissionFlagsBits.ReadMessageHistory,
+          PermissionFlagsBits.ManageChannels,
+        ],
+      });
+    }
+    channel = await guild.channels.create({
+      name: welcomeChannelName(member),
+      type: ChannelType.GuildText,
+      parent: parentId,
+      topic: WELCOME_TOPIC_PREFIX + member.id,
+      permissionOverwrites: overwrites,
+      reason: 'Điêu Thuyền: kênh chào riêng cho thành viên mới (DM bị khóa)',
+    });
+  }
+  await channel.send({
+    content: text,
+    allowedMentions: { users: [member.id] },
+  });
+  return channel;
+}
+
+// Xóa kênh chào riêng của 1 thành viên (khi đã lên Quân sĩ).
+async function cleanupWelcomeChannel(guild, memberId) {
   try {
-    await member.send({ embeds: [e] });
+    const channel = findWelcomeChannel(guild, memberId);
+    if (!channel) return false;
+    await channel.delete('Điêu Thuyền: thành viên đã xác minh Quân sĩ');
+    return true;
+  } catch (e) {
+    console.warn('[welcome] Không xóa được kênh chào của ' + memberId + ': ' + e.message);
+    return false;
+  }
+}
+
+// Quét dọn kênh chào quá hạn (thành viên không xác minh), gọi lúc bot sẵn sàng.
+async function sweepStaleWelcomeChannels(guild, now) {
+  let removed = 0;
+  try {
+    const cutoff = (now || Date.now()) - WELCOME_CHANNEL_TTL_MS;
+    const stale = [];
+    guild.channels.cache.forEach((c) => {
+      if (
+        c.topic &&
+        c.topic.indexOf(WELCOME_TOPIC_PREFIX) === 0 &&
+        c.createdTimestamp &&
+        c.createdTimestamp < cutoff
+      ) {
+        stale.push(c);
+      }
+    });
+    for (const c of stale) {
+      try {
+        await c.delete('Điêu Thuyền: kênh chào riêng quá 48 giờ');
+        removed++;
+      } catch (e) {
+        console.warn('[welcome] Không dọn được kênh chào cũ ' + c.id + ': ' + e.message);
+      }
+    }
+  } catch (e) {
+    console.warn('[welcome] Quét kênh chào cũ lỗi: ' + e.message);
+  }
+  return removed;
+}
+
+// Trả về { dm, channel, logged } để test/log.
+async function deliverWelcome(member) {
+  const result = { dm: false, channel: null, logged: false };
+  const text = buildWelcomeText(member);
+  try {
+    await member.send({ content: text });
     result.dm = true;
   } catch (err) {
-    console.warn('[welcome] DM thất bại cho ' + member.id + ' mã ' + (err.code||'?') + ': ' + err.message);
-    result.dm = false;
+    console.warn(
+      '[welcome] DM thất bại cho ' + member.id + ' mã ' + (err.code || '?') +
+        ': ' + err.message + ' -> tạo kênh chào riêng'
+    );
+  }
+  if (!result.dm) {
+    try {
+      result.channel = await deliverWelcomeViaPrivateChannel(member, text);
+    } catch (err) {
+      console.warn(
+        '[welcome] Tạo kênh chào riêng thất bại mã ' + (err.code || '?') +
+          ': ' + err.message +
+          ' (kiểm tra quyền Manage Channels của bot)'
+      );
+      result.channel = null;
+    }
   }
   try {
     const logChannel = findWelcomeLogChannel(member.guild);
     if (logChannel && isPrivateChannel(logChannel, member.guild)) {
+      const how = result.dm
+        ? ' — đã gửi tin chào qua DM riêng.'
+        : result.channel
+          ? ' — DM bị khóa, đã tạo kênh chào riêng ' + result.channel.toString() + '.'
+          : ' — DM bị khóa và tạo kênh riêng cũng hỏng, admin hỗ trợ tay giúp.';
       await logChannel.send({
-        content:
-          '👋 Thành viên mới: ' +
-          member.toString() +
-          (result.dm
-            ? ' — đã gửi tin chào qua DM riêng.'
-            : ' — DM bị khóa, chưa gửi được tin chào (admin hỗ trợ tay nếu cần).'),
+        content: '👋 Thành viên mới: ' + member.toString() + how,
         allowedMentions: { parse: [] },
       });
       result.logged = true;
     }
   } catch (err) {
-    console.warn('[welcome] Ghi nhật ký thất bại mã ' + (err.code||'?') + ': ' + err.message);
+    console.warn('[welcome] Ghi nhật ký thất bại mã ' + (err.code || '?') + ': ' + err.message);
     result.logged = false;
   }
-  console.log('[welcome] ' + member.user.tag + ' dm=' + result.dm + ' logged=' + result.logged);
+  console.log(
+    '[welcome] ' + (member.user.tag || member.id) +
+      ' dm=' + result.dm +
+      ' channel=' + (result.channel ? result.channel.id : '-') +
+      ' logged=' + result.logged
+  );
   return result;
 }
 
-module.exports = { buildWelcomeEmbed, isPrivateChannel, findWelcomeLogChannel, deliverWelcome };
+module.exports = {
+  buildWelcomeText,
+  isPrivateChannel,
+  findWelcomeLogChannel,
+  findWelcomeChannel,
+  deliverWelcome,
+  deliverWelcomeViaPrivateChannel,
+  cleanupWelcomeChannel,
+  sweepStaleWelcomeChannels,
+  WELCOME_TOPIC_PREFIX,
+};

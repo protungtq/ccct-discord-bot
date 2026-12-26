@@ -3,6 +3,7 @@ const { Events, ActivityType } = require('discord.js');
 const db = require('../database');
 const { startAutoBackup } = require('../services/autobackup');
 const { syncAvatar } = require('../services/avatarsync');
+const { sweepStaleWelcomeChannels } = require('../services/welcome');
 
 module.exports = {
   name: Events.ClientReady,
@@ -33,9 +34,11 @@ module.exports = {
         console.log(
           '[bot] Quyền tại ' + guild.name + ': Admin=' + me.permissions.has('Administrator') +
           ', ManageGuild=' + me.permissions.has('ManageGuild') +
+          ', ManageChannels=' + me.permissions.has('ManageChannels') +
           ', Roles=[' + me.roles.cache.map((r) => r.name).join(', ') + ']'
         );
       }
+      await sweepStaleWelcomeChannels(guild);
       try {
         const invites = await guild.invites.fetch();
         client.inviteCache.set(guild.id, new Map(invites.map((i) => [i.code, i.uses])));

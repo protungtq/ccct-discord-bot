@@ -123,53 +123,99 @@ ok('sao lưu tự động (đúng giờ + chống gửi trùng)');
   if (await verify.applyVerify(member)) throw new Error('đã Quân sĩ thì không phong lại');
   ok('cổng xác minh (Tân binh -> ✅ noi-quy -> Quân sĩ)');
 
-  // 8) Chào mừng riêng tư: DM riêng + nhật ký admin im lặng, không chat chung
+  // 8) Chào mừng riêng tư 0.1.12: DM riêng -> DM khóa thì kênh riêng -> nhật ký admin
   const welcome = require('../src/services/welcome');
   const { PermissionFlagsBits } = require('discord.js');
-  function fakeChannel(name, isPrivate) {
+  function fakeChannel(name, isPrivate, extra) {
     const sent = [];
-    return {
-      name, sent,
+    return Object.assign({
+      id: 'ch-' + name, name, sent, topic: null, parentId: 'cat-1',
+      createdTimestamp: Date.now(),
       isTextBased: () => true,
       toString: () => '#' + name,
       send: async (msg) => { sent.push(msg); },
+      delete: async () => { sent.push('__deleted__'); },
       permissionOverwrites: { cache: { get: (id) => id === 'everyone'
         ? { deny: { has: (flag) => isPrivate && flag === PermissionFlagsBits.ViewChannel } }
         : undefined } },
-    };
+    }, extra || {});
   }
-  function fakeGuild(logPrivate) {
-    const channels = [fakeChannel('noi-quy', false), fakeChannel('chem-gio', false),
-      fakeChannel('mod-chat', logPrivate)];
-    channels.find = (fn) => channels.filter(fn)[0];
-    // Array.find gốc bị ghi đè ở trên cho khớp cache.find của discord.js
-    return { channels: { cache: Object.assign(channels, { get: () => undefined }) },
-      roles: { everyone: { id: 'everyone' } }, _channels: channels };
+  function fakeGuild(logPrivate, createOk) {
+    const channels = [fakeChannel('noi-quy', false), fakeChannel('hoi-dap', false),
+      fakeChannel('chem-gio', false), fakeChannel('mod-chat', logPrivate)];
+    const cache = {
+      find: (fn) => channels.filter(fn)[0],
+      get: (id) => channels.filter((c) => c.id === id)[0],
+      forEach: (fn) => channels.forEach(fn),
+    };
+    const guild = {
+      id: 'guild1',
+      channels: { cache, create: async (opts) => {
+        if (!createOk) { const e = new Error('Missing Permissions'); e.code = 50013; throw e; }
+        const ch = fakeChannel(opts.name, true, { topic: opts.topic, _opts: opts });
+        channels.push(ch); return ch;
+      } },
+      roles: { everyone: { id: 'everyone' },
+        cache: { find: (fn) => [{ id: 'r-staff', name: 'Mưu sĩ' }].filter(fn)[0] } },
+      members: { me: { id: 'bot1' } },
+      _channels: channels,
+    };
+    return guild;
   }
   function fakeMember(guild, dmOk, dmBox) {
     return { id: 'u9', guild, toString: () => '<@u9>',
-      user: { displayAvatarURL: () => 'https://example.com/a.png' },
-      send: async (msg) => { if (!dmOk) throw new Error('DM closed'); dmBox.push(msg); } };
+      user: { username: 'tunglv', tag: 'tunglv#1',
+        displayAvatarURL: () => 'https://example.com/a.png' },
+      send: async (msg) => { if (!dmOk) { const e = new Error('DM closed'); e.code = 50007; throw e; } dmBox.push(msg); } };
   }
-  // DM mở + kênh admin riêng: DM nhận tin, mod-chat ghi im lặng, chem-gio trống
-  let g = fakeGuild(true); const dmBox = [];
+  // Nội dung nguyên văn bố chốt + mention kênh thật
+  let g = fakeGuild(true, true); const dmBox = [];
+  const text = welcome.buildWelcomeText(fakeMember(g, true, []));
+  if (!text.includes('🏯 Chào mừng <@u9> đến với Chủ Công Cứu Thành VTC!!') ||
+      !text.includes('Bạn đang là **Tân binh**') || !text.includes('#noi-quy') ||
+      !text.includes('bấm ✅ xác nhận để được phong **Quân sĩ**') ||
+      !text.includes('#hoi-dap') || !text.includes('đội Mưu sĩ trực hỗ trợ mỗi ngày'))
+    throw new Error('nội dung chào lệch bản bố chốt: ' + text);
+  // DM mở: DM nhận tin, không tạo kênh, mod-chat ghi im lặng, chem-gio trống
   let r = await welcome.deliverWelcome(fakeMember(g, true, dmBox));
-  if (!r.dm || !r.logged || dmBox.length !== 1) throw new Error('DM chào mừng sai');
-  const chemGio = g._channels.find((c) => c.name === 'chem-gio');
+  if (!r.dm || r.channel || !r.logged || dmBox.length !== 1) throw new Error('DM chào mừng sai');
+  if (g._channels.find((c) => c.name === 'chem-gio').sent.length !== 0)
+    throw new Error('không được đăng chào ở chat chung');
   const modChat = g._channels.find((c) => c.name === 'mod-chat');
-  if (chemGio.sent.length !== 0) throw new Error('không được đăng chào ở chat chung');
   if (modChat.sent.length !== 1 || JSON.stringify(modChat.sent[0].allowedMentions) !== '{"parse":[]}')
     throw new Error('nhật ký admin phải im lặng, không ping');
-  // DM khóa: không đăng bù ra kênh chung, chỉ ghi nhật ký admin
-  g = fakeGuild(true);
+  // DM khóa: tự tạo kênh riêng chao-tunglv, @everyone cấm xem, member được xem, tin chào vào đó
+  g = fakeGuild(true, true);
   r = await welcome.deliverWelcome(fakeMember(g, false, []));
-  if (r.dm || !r.logged) throw new Error('DM khóa phải ghi nhật ký admin');
+  if (r.dm || !r.channel || !r.logged) throw new Error('DM khóa phải tạo kênh chào riêng');
+  const priv = r.channel;
+  if (priv.name !== 'chao-tunglv' || priv.topic !== 'dieuthuyen-welcome:u9')
+    throw new Error('kênh chào riêng sai tên/topic');
+  const ow = priv._opts.permissionOverwrites;
+  const everyoneOw = ow.find((o) => o.id === 'guild1');
+  const memberOw = ow.find((o) => o.id === 'u9');
+  if (!everyoneOw || !everyoneOw.deny.includes(PermissionFlagsBits.ViewChannel))
+    throw new Error('kênh chào riêng phải cấm @everyone xem');
+  if (!memberOw || !memberOw.allow.includes(PermissionFlagsBits.ViewChannel))
+    throw new Error('thành viên mới phải xem được kênh chào riêng');
+  if (priv.sent.length !== 1 || !priv.sent[0].content.includes('Chủ Công Cứu Thành VTC'))
+    throw new Error('tin chào phải vào kênh riêng');
   if (g._channels.find((c) => c.name === 'chem-gio').sent.length !== 0)
     throw new Error('DM khóa không được đăng bù chat chung');
-  // Kênh nhật ký không riêng tư: bỏ qua, không lộ tin chào
-  g = fakeGuild(false);
+  // Lên Quân sĩ -> dọn kênh chào riêng
+  if (!(await welcome.cleanupWelcomeChannel(g, 'u9')) ||
+      !priv.sent.includes('__deleted__'))
+    throw new Error('cleanup kênh chào sau xác minh sai');
+  // DM khóa + tạo kênh cũng hỏng: chỉ nhật ký admin, không chat chung
+  g = fakeGuild(true, false);
+  r = await welcome.deliverWelcome(fakeMember(g, false, []));
+  if (r.dm || r.channel || !r.logged) throw new Error('hỏng cả hai phải ghi nhật ký admin');
+  if (g._channels.find((c) => c.name === 'chem-gio').sent.length !== 0)
+    throw new Error('hỏng cả hai không được đăng chat chung');
+  // Kênh nhật ký không riêng tư: bỏ qua, DM vẫn gửi
+  g = fakeGuild(false, true);
   r = await welcome.deliverWelcome(fakeMember(g, true, []));
   if (!r.dm || r.logged) throw new Error('kênh công khai không được ghi nhật ký chào');
-  ok('chào mừng riêng tư (DM riêng + nhật ký admin im lặng, không chat chung)');
+  ok('chào mừng riêng tư (DM -> kênh riêng khi DM khóa -> nhật ký admin, không chat chung)');
   console.log('\nTẤT CẢ ' + pass + ' MỤC KIỂM TRA ĐỀU QUA');
 })().catch((e) => { console.error(e); process.exit(1); });

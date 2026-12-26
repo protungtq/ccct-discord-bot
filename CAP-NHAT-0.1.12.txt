@@ -1,0 +1,12 @@
+Điêu Thuyền 0.1.12 — chào Tân binh đảm bảo gửi được, không phiền mem khác
+- Nội dung chào nguyên văn bố chốt (Chào mừng ... Chủ Công Cứu Thành VTC!! / Tân binh -> nội quy bấm ✅ -> Quân sĩ / hỏi đáp đội Mưu sĩ).
+- Ưu tiên nhắn riêng (DM). DM bị khóa (mã 50007) thì bot TỰ TẠO KÊNH RIÊNG "chao-<tên>" chỉ thành viên mới + admin/Mưu sĩ + bot thấy, gửi tin chào vào đó; @everyone không thấy, không noti cả server, không đăng chat chung.
+- Kênh chào riêng tự xóa khi thành viên bấm ✅ lên Quân sĩ; quá 48 giờ chưa xác minh thì bot dọn lúc khởi động.
+- Nhật ký im lặng ở #mod-chat ghi rõ đã DM hay đã tạo kênh riêng.
+
+Bố cần làm để bot chạy bản này:
+1) Botkeep: Sync từ GitHub chọn MERGE (tuyệt đối không Replace — mất data/db.json) rồi Restart.
+2) Nếu hôm nay bố đã Reset Token trong Developer Portal: token cũ chết ngay, PHẢI cập nhật token mới vào Botkeep cùng lúc, không là bot offline và không chào ai cả. Đây là nghi phạm số 1 của vụ "Điêu Thuyền câm nín".
+3) Developer Portal > Bot: bật Server Members Intent (không bật thì bot không nhận sự kiện thành viên mới). Bật xong Restart.
+4) Quyền bot trong server: Manage Channels (để tạo kênh chào riêng) + Manage Roles với role bot nằm trên Tân binh/Quân sĩ. Log khởi động in ManageChannels=true/false để kiểm.
+5) Test bằng tài khoản phụ khóa DM: vào server phải thấy kênh riêng chao-<tên> với tin chào; bấm ✅ ở nội quy -> lên Quân sĩ và kênh chào tự biến mất.

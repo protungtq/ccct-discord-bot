@@ -2,6 +2,7 @@
 const { Events } = require('discord.js');
 const { isVerifyReaction, applyVerify } = require('../services/verify');
 const { modLog } = require('../utils');
+const { cleanupWelcomeChannel } = require('../services/welcome');
 
 // Cổng xác minh: bấm ✅ trong #noi-quy -> Quân sĩ (thay Carl-bot/Đại Kiều).
 // Chạy song song với Carl-bot trong giai đoạn test: ai phong trước thì
@@ -21,6 +22,8 @@ module.exports = {
       const changed = await applyVerify(member);
       if (changed) {
         modLog(message.guild, '✅ Điêu Thuyền đã phong Quân sĩ cho <@' + user.id + '>');
+        // Đã xác minh xong thì dọn kênh chào riêng (nếu có) cho gọn server
+        await cleanupWelcomeChannel(message.guild, user.id);
       }
     } catch (e) {
       console.warn('[verify] Lỗi xử lý reaction: ' + e.message);

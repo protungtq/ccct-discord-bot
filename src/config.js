@@ -12,6 +12,8 @@ module.exports = {
   // Chào mừng riêng tư (0.1.10): DM riêng + nhật ký kênh admin riêng.
   // WELCOME_CHANNEL_ID cũ không còn dùng (không đăng chat chung nữa).
   welcomeLogChannelId: process.env.WELCOME_LOG_CHANNEL_ID || '',
+  // Danh mục chứa kênh chào riêng khi DM bị khóa (trống = cùng danh mục kênh nội quy)
+  welcomeCategoryId: process.env.WELCOME_CATEGORY_ID || '',
   modLogChannelId: process.env.MOD_LOG_CHANNEL_ID || '',
   ticketCategoryId: process.env.TICKET_CATEGORY_ID || '',
   // Cổng xác minh (gom bot 0.1.9): mặc định khớp server CCCT, ghi đè bằng env khi cần
