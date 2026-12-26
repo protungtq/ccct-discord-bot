@@ -34,10 +34,8 @@ function embed(title, description, color) {
   return e;
 }
 function modLog(guild, text) {
-  const id = config.modLogChannelId;
-  if (!id) return;
-  const ch = guild.channels.cache.get(id);
-  if (ch && ch.isTextBased()) ch.send(text).catch(() => {});
+  const ch = findModChannel(guild);
+  if (ch) ch.send(text).catch(() => {});
 }
 // Tìm kênh mod: ưu tiên MOD_LOG_CHANNEL_ID, nếu chưa đặt thì tìm kênh tên mod-chat
 function findModChannel(guild) {

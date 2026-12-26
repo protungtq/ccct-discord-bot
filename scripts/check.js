@@ -92,4 +92,35 @@ if (ab.shouldAutoBackup(today, 22, '')) throw new Error('22h không được g�
 if (ab.shouldAutoBackup(today, 10, '')) throw new Error('10h sáng không được gửi');
 ok('sao lưu tự động (đúng giờ + chống gửi trùng)');
 
-console.log('\nTẤT CẢ ' + pass + ' MỤC KIỂM TRA ĐỀU QUA');
+
+// 7) Cổng xác minh gom bot: ✅ ở noi-quy mới phong Quân sĩ, gỡ Tân binh
+(async () => {
+  const verify = require('../src/services/verify');
+  const roles = new Map([
+    ['r-new', { id: 'r-new', name: 'Tân binh' }],
+    ['r-ver', { id: 'r-ver', name: 'Quân sĩ' }],
+  ]);
+  const guild = { roles: { cache: Object.assign(roles, { find: (fn) => [...roles.values()].find(fn) }) } };
+  const held = new Set();
+  const member = {
+    id: 'u1', guild, user: { bot: false },
+    roles: {
+      cache: { has: (id) => held.has(id) },
+      add: async (r) => held.add(r.id),
+      remove: async (r) => held.delete(r.id),
+    },
+  };
+  if (!verify.isVerifyReaction({ emoji: { name: '✅' } }, { id: 'c1', name: 'noi-quy' }))
+    throw new Error('✅ ở noi-quy phải là reaction xác minh');
+  if (verify.isVerifyReaction({ emoji: { name: '✅' } }, { id: 'c2', name: 'chem-gio' }))
+    throw new Error('✅ ở chem-gio không được phong role');
+  if (verify.isVerifyReaction({ emoji: { name: '❤️' } }, { id: 'c1', name: 'noi-quy' }))
+    throw new Error('emoji khác không được phong role');
+  if (!(await verify.assignNewbieRole(member)) || !held.has('r-new'))
+    throw new Error('autorole Tân binh sai');
+  if (!(await verify.applyVerify(member)) || !held.has('r-ver') || held.has('r-new'))
+    throw new Error('phong Quân sĩ/gỡ Tân binh sai');
+  if (await verify.applyVerify(member)) throw new Error('đã Quân sĩ thì không phong lại');
+  ok('cổng xác minh (Tân binh -> ✅ noi-quy -> Quân sĩ)');
+  console.log('\nTẤT CẢ ' + pass + ' MỤC KIỂM TRA ĐỀU QUA');
+})().catch((e) => { console.error(e); process.exit(1); });

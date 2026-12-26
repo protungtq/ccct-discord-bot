@@ -3,6 +3,7 @@ const { Events } = require('discord.js');
 const db = require('../database');
 const config = require('../config');
 const { embed } = require('../utils');
+const { assignNewbieRole } = require('../services/verify');
 
 module.exports = {
   name: Events.GuildMemberAdd,
@@ -27,7 +28,11 @@ module.exports = {
       // Không có quyền đọc invites thì bỏ qua, không chặn welcome
     }
 
-    // --- Tin nhắn chào mừng ---
+    // --- Autorole Tân binh (thay Carl-bot/Đại Kiều) ---
+    await assignNewbieRole(member);
+
+    // --- Tin nhắn chào mừng: MỘT tin duy nhất, gộp phần cổng xác minh
+    // của Đại Kiều với phần giới thiệu của Điêu Thuyền (gom bot 0.1.9) ---
     let channel = null;
     if (config.welcomeChannelId) channel = member.guild.channels.cache.get(config.welcomeChannelId);
     if (!channel) {
@@ -38,11 +43,24 @@ module.exports = {
         );
     }
     if (channel && channel.isTextBased()) {
+      const noiQuy = member.guild.channels.cache.find(
+        (c) => c.isTextBased() && /(^|-)noi-quy$/.test(c.name)
+      );
+      const hoTro = member.guild.channels.cache.find(
+        (c) => c.isTextBased() && /(^|-)(ho-tro|hoi-dap)$/.test(c.name)
+      );
       const e = embed(
         'Chào mừng thành viên mới!',
-        'Xin chào ' +
+        'Chào mừng ' +
           member.toString() +
-          '! Ta là Điêu Thuyền, bot nhà của cộng đồng CCCT. 🏯\nLên Quân sĩ rồi thì nhớ /diemdanh mỗi ngày để tích XP lên cấp, đua top mời bạn và săn giftcode nhé.\nCần hỗ trợ thì mở ticket, đội Mưu sĩ trực mỗi ngày nhé!',
+          ' đến với Chủ Công Cứu Thành!! 🏯\n' +
+          'Bạn đang là **Tân binh** — ghé ' +
+          (noiQuy ? noiQuy.toString() : 'kênh nội quy') +
+          ' đọc luật và bấm ✅ xác nhận để được phong **Quân sĩ**, mở toàn bộ kênh nhé.\n' +
+          'Lên Quân sĩ rồi thì nhớ /diemdanh mỗi ngày để tích XP lên cấp, đua top mời bạn và săn giftcode. ' +
+          'Thắc mắc gì cứ qua ' +
+          (hoTro ? hoTro.toString() : 'kênh hỗ trợ') +
+          ' hoặc mở ticket, đội Mưu sĩ trực hỗ trợ mỗi ngày. Chúc bạn cứu thành vui vẻ! 🔥',
         0x57f287
       ).setThumbnail(member.user.displayAvatarURL());
       channel.send({ embeds: [e] }).catch(() => {});

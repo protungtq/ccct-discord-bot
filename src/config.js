@@ -12,8 +12,15 @@ module.exports = {
   welcomeChannelId: process.env.WELCOME_CHANNEL_ID || '',
   modLogChannelId: process.env.MOD_LOG_CHANNEL_ID || '',
   ticketCategoryId: process.env.TICKET_CATEGORY_ID || '',
+  // Cổng xác minh (gom bot 0.1.9): mặc định khớp server CCCT, ghi đè bằng env khi cần
+  verifyChannelId: process.env.VERIFY_CHANNEL_ID || '',
+  verifyEmoji: process.env.VERIFY_EMOJI || '✅',
+  newbieRoleId: process.env.NEWBIE_ROLE_ID || '',
+  newbieRoleName: process.env.NEWBIE_ROLE_NAME || 'Tân binh',
+  verifiedRoleId: process.env.VERIFIED_ROLE_ID || '',
+  verifiedRoleName: process.env.VERIFIED_ROLE_NAME || 'Quân sĩ',
   linkFilter: (process.env.LINK_FILTER || 'off').toLowerCase() === 'on',
-  adminRoles: idList(process.env.ADMIN_ROLES || 'Admin,Mod'),
+  adminRoles: idList(process.env.ADMIN_ROLES || 'Admin,Mod,Thừa tướng,Mưu sĩ'),
   autoBackupHour: Number(process.env.AUTO_BACKUP_HOUR || 23), // giờ VN gửi sao lưu tự động
   timezone: 'Asia/Ho_Chi_Minh',
   // XP: mỗi tin nhắn hợp lệ nhận ngẫu nhiên trong khoảng này, cooldown 60s

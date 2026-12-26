@@ -1,7 +1,7 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { Client, Collection, GatewayIntentBits } = require('discord.js');
+const { Client, Collection, GatewayIntentBits, Partials } = require('discord.js');
 const config = require('./config');
 
 if (!config.token) {
@@ -16,7 +16,10 @@ const client = new Client({
     GatewayIntentBits.GuildMessages,
     GatewayIntentBits.MessageContent, // cần bật "Message Content Intent"
     GatewayIntentBits.GuildInvites,
+    GatewayIntentBits.GuildMessageReactions, // cổng ✅ phong Quân sĩ
   ],
+  // Reaction trên tin nội quy cũ (trước khi bot khởi động) là partial
+  partials: [Partials.Message, Partials.Channel, Partials.Reaction, Partials.User],
 });
 
 client.commands = new Collection();

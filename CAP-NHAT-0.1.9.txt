@@ -1,0 +1,30 @@
+CCCT Discord Bot — Bản cập nhật 0.1.9 (gom bot về Điêu Thuyền)
+==============================================================
+
+THAY ĐỔI CHÍNH:
+1. Tin chào thành viên mới gộp thành MỘT tin duy nhất của Điêu Thuyền,
+   đủ cả phần cổng xác minh (Tân binh -> đọc nội quy, bấm ✅ -> Quân sĩ)
+   lẫn phần điểm danh/giftcode/ticket. Sau khi test đạt mới tắt tin chào
+   của Đại Kiều (Carl-bot) để hết cảnh 2 tin chào.
+2. Điêu Thuyền tự gán role Tân binh khi thành viên mới vào.
+3. Điêu Thuyền tự phong Quân sĩ + gỡ Tân binh khi bấm ✅ ở #noi-quy
+   (thay Reaction Roles của Carl-bot). Chạy song song với Carl-bot trong
+   lúc test: ai phong trước thì bên kia tự bỏ qua.
+4. Ticket của Điêu Thuyền nhận đúng role Thừa tướng/Mưu sĩ làm đội hỗ trợ
+   (trước đây chỉ nhận Admin/Mod). Panel ticket đặt ở kênh hỗ trợ riêng,
+   không đăng ở kênh chat chung.
+5. Nhật ký mod tự tìm kênh mod-chat nếu chưa đặt MOD_LOG_CHANNEL_ID.
+
+CÁCH CẬP NHẬT TRÊN BOTKEEP (không thêm lệnh slash, không cần deploy.bat):
+1. Botkeep -> server CCCT -> Sync từ GitHub, chọn MERGE
+   (tuyệt đối KHÔNG chọn Replace — sẽ mất data/db.json).
+2. Restart bot. Kiểm tra log không báo lỗi verify.
+3. TEST TRƯỚC KHI GỠ BOT CŨ (chưa gỡ Đại Kiều/Tickets v2):
+   - Tài khoản phụ vào server: nhận Tân binh, chỉ 1 tin chào Điêu Thuyền
+     (tin Đại Kiều vẫn còn trong lúc test là bình thường).
+   - Bấm ✅ ở #noi-quy: lên Quân sĩ, mất Tân binh, mở toàn bộ kênh.
+   - Mở ticket bằng panel Điêu Thuyền ở kênh hỗ trợ: Thừa tướng/Mưu sĩ
+     thấy kênh ticket, đóng ticket được.
+4. Test đạt cả 3 mới: tắt Welcome + Reaction Roles của Carl-bot trên
+   dashboard, tắt panel Tickets v2, rồi mới gỡ 2 bot khỏi server.
+   Giữ Đại Kiều/Tickets v2 tới lúc đó để còn đường lui.
