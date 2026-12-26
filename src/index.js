@@ -19,7 +19,7 @@ const client = new Client({
     GatewayIntentBits.GuildMessageReactions, // cổng ✅ phong Quân sĩ
   ],
   // Reaction trên tin nội quy cũ (trước khi bot khởi động) là partial
-  partials: [Partials.Message, Partials.Channel, Partials.Reaction, Partials.User],
+  partials: [Partials.Message, Partials.Channel, Partials.Reaction, Partials.User, Partials.GuildMember],
 });
 
 client.commands = new Collection();

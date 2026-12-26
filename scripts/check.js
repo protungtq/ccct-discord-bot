@@ -121,7 +121,13 @@ ok('sao lưu tự động (đúng giờ + chống gửi trùng)');
   if (!(await verify.applyVerify(member)) || !held.has('r-ver') || held.has('r-new'))
     throw new Error('phong Quân sĩ/gỡ Tân binh sai');
   if (await verify.applyVerify(member)) throw new Error('đã Quân sĩ thì không phong lại');
-  ok('cổng xác minh (Tân binh -> ✅ noi-quy -> Quân sĩ)');
+  // 0.1.13: kênh có dấu/tiền tố emoji + tick ☑️/✔️ vẫn phải nhận
+  if (!verify.isVerifyReaction({ emoji: { name: '☑️' } }, { id: 'c3', name: '📜-nội-quy' }))
+    throw new Error('☑️ ở 📜-nội-quy phải là reaction xác minh');
+  if (!verify.isVerifyReaction({ emoji: { name: '✔️' } }, { id: 'c4', name: 'noi-quy-ccct' }))
+    throw new Error('✔️ ở noi-quy-ccct phải là reaction xác minh');
+  if (verify.normalizeName('📜 Nội Quy') !== 'noi-quy') throw new Error('normalizeName sai');
+  ok('cổng xác minh (Tân binh -> tick noi-quy/nội-quy -> Quân sĩ)');
 
   // 8) Chào mừng riêng tư 0.1.12: DM riêng -> DM khóa thì kênh riêng -> nhật ký admin
   const welcome = require('../src/services/welcome');

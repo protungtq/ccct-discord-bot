@@ -4,6 +4,7 @@ const db = require('../database');
 const { startAutoBackup } = require('../services/autobackup');
 const { syncAvatar } = require('../services/avatarsync');
 const { sweepStaleWelcomeChannels } = require('../services/welcome');
+const { diagnoseVerify, sweepVerifyReactions } = require('../services/verify');
 
 module.exports = {
   name: Events.ClientReady,
@@ -35,8 +36,17 @@ module.exports = {
           '[bot] Quyền tại ' + guild.name + ': Admin=' + me.permissions.has('Administrator') +
           ', ManageGuild=' + me.permissions.has('ManageGuild') +
           ', ManageChannels=' + me.permissions.has('ManageChannels') +
+          ', ManageRoles=' + me.permissions.has('ManageRoles') +
           ', Roles=[' + me.roles.cache.map((r) => r.name).join(', ') + ']'
         );
+      }
+      // Cổng xác minh: chẩn đoán kênh/role/quyền/thứ bậc + phong bổ sung
+      // cho người đã tick nội quy từ trước mà chưa lên Quân sĩ
+      try {
+        diagnoseVerify(guild);
+        await sweepVerifyReactions(guild);
+      } catch (e) {
+        console.warn('[verify] Chẩn đoán/quét tick cũ lỗi: ' + e.message);
       }
       await sweepStaleWelcomeChannels(guild);
       try {

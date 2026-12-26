@@ -1,0 +1,26 @@
+Điêu Thuyền 0.1.13 — sửa cổng tick nội quy lên Quân sĩ (Đại Kiều đã gỡ)
+
+Lỗi cũ: bot chỉ nhận đúng kênh tên "noi-quy" không dấu + đúng emoji ✅,
+và chỉ xử lý tick mới. Kênh có dấu/tiền tố emoji, tick ☑️/✔️, hoặc tick
+từ trước lúc bot offline đều bị bỏ qua im lặng.
+
+Bản này:
+- Nhận kênh nội quy mọi dạng tên: noi-quy, nội-quy, 📜-nội-quy, noi-quy-ccct.
+- Nhận mọi tick xanh: ✅ ☑️ ✔️ 🆗.
+- Khởi động là quét lại tin ghim + 20 tin gần nhất ở kênh nội quy,
+  ai đã tick mà chưa có Quân sĩ thì phong bổ sung luôn (gỡ Tân binh),
+  không bắt gỡ tick thả lại.
+- Log khởi động in rõ: kênh nội quy, bậc role Tân binh/Quân sĩ,
+  ManageRoles=true/false, bậc role cao nhất của bot; kẹt quyền/thứ bậc
+  thì cảnh báo thẳng cách sửa.
+
+Bố cần làm trên Botkeep: Sync từ GitHub chọn MERGE (không Replace) -> Restart.
+Rồi xem log khởi động, các dòng [verify]:
+- "Quét tick cũ ... đã phong Quân sĩ bổ sung cho N thành viên" = xong.
+- Cảnh báo role bot nằm dưới Quân sĩ: Cài đặt máy chủ > Vai trò,
+  kéo role Điêu Thuyền lên trên Quân sĩ và Tân binh, bật quyền
+  Quản lý vai trò (Manage Roles) cho role bot, Restart lại.
+- "KHÔNG TÌM THẤY kênh nội quy": đặt VERIFY_CHANNEL_ID = ID kênh nội quy
+  trong biến môi trường Botkeep (chuột phải kênh > Sao chép ID kênh,
+  cần bật Chế độ nhà phát triển trong Discord).
+- Bot cần quyền Xem kênh + Đọc lịch sử tin nhắn ở kênh nội quy.
