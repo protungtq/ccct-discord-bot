@@ -1,0 +1,30 @@
+Điêu Thuyền 0.1.14 — cứu cổng Quân sĩ + chào mem mới (26/12/2026)
+
+Triệu chứng: mem mới không được chào (riêng/chung đều không), thả tick
+nội quy không lên Quân sĩ. Cả hai cùng im = bot không online hoặc sự
+kiện không tới bot, thường do 1 trong 3:
+  1) Token đã Reset trong Developer Portal nhưng Botkeep còn token cũ
+     -> bot offline hẳn.
+  2) Chưa bật Server Members Intent / Message Content Intent trong
+     Developer Portal > Bot -> Discord từ chối đăng nhập, bot offline.
+  3) Botkeep chưa Sync/Restart bản mới.
+
+Bản 0.1.14: tự hạ intent để bot vẫn online, log rõ thiếu công tắc nào;
+quét tick nội quy mỗi 60 giây nên tick vẫn phong Quân sĩ kể cả khi sự
+kiện reaction không tới.
+
+Bố làm theo thứ tự:
+  1) Nhìn danh sách thành viên Discord: Điêu Thuyền chấm xanh (online)
+     hay xám (offline)? Offline thì chắc chắn token/Botkeep.
+  2) Botkeep: Sync từ GitHub chọn MERGE (không Replace) -> Restart.
+     Nếu hôm nay đã bấm Reset Token: dán token MỚI vào biến
+     DISCORD_TOKEN trên Botkeep trước khi Restart.
+  3) Developer Portal > ứng dụng Điêu Thuyền > Bot: bật cả
+     "Server Members Intent" và "Message Content Intent" -> Save.
+  4) Xem log Botkeep, tìm các dòng:
+     [bot] Đăng nhập thành công / Đăng nhập với intent: ...
+     [verify] Kênh nội quy: #... | Role Tân binh/Quân sĩ ... ManageRoles=
+     [verify] Quét tick cũ ... đã phong Quân sĩ bổ sung cho N thành viên
+     Thiếu dòng nào, chụp log gửi lại là biết kẹt ở đó.
+  5) Cài đặt máy chủ > Vai trò: kéo role Điêu Thuyền lên TRÊN Tân binh
+     và Quân sĩ; quyền Quản lý vai trò (Manage Roles) phải bật.

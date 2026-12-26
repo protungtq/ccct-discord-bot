@@ -49,6 +49,16 @@ module.exports = {
         console.warn('[verify] Chẩn đoán/quét tick cũ lỗi: ' + e.message);
       }
       await sweepStaleWelcomeChannels(guild);
+      // 0.1.14: quét tick nội quy mỗi 60 giây — cổng Quân sĩ vẫn chạy kể cả
+      // khi sự kiện reaction không tới (bot vừa restart, intent bị hạ...).
+      if (!guild._verifySweepTimer) {
+        let sweeping = false;
+        guild._verifySweepTimer = setInterval(async () => {
+          if (sweeping) return;
+          sweeping = true;
+          try { await sweepVerifyReactions(guild); } catch (e) {} finally { sweeping = false; }
+        }, 60 * 1000);
+      }
       try {
         const invites = await guild.invites.fetch();
         client.inviteCache.set(guild.id, new Map(invites.map((i) => [i.code, i.uses])));
