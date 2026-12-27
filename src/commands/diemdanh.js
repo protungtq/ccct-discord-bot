@@ -5,7 +5,16 @@ const config = require('../config');
 const { todayVN, dateVN, embed, respond } = require('../utils');
 
 module.exports = {
-  deferEphemeral: false,
+  // Chọn độ hiển thị defer NGAY từ đầu theo kết quả sắp trả: đã điểm danh
+  // hôm nay thì câu trả lời là ephemeral, nên defer ephemeral luôn để
+  // respond() đi thẳng editReply. Bản 0.1.15 defer công khai rồi mới trả
+  // ephemeral bằng followUp + deleteReply, tin riêng mất theo tin defer
+  // ("đang suy nghĩ" rồi biến mất, không phản hồi). Điểm danh thành công
+  // thì defer công khai như cũ. Chỉ đọc db, không ghi ở bước này.
+  deferEphemeral(interaction) {
+    const rec = db.data.users[interaction.user.id];
+    return Boolean(rec && rec.checkin && rec.checkin.lastDate === todayVN());
+  },
   data: new SlashCommandBuilder()
     .setName('diemdanh')
     .setDescription('Điểm danh hàng ngày, giữ chuỗi để nhận thêm XP'),

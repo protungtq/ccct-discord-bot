@@ -48,25 +48,47 @@ function findModChannel(guild) {
 
 // Trả lời interaction an toàn sau khi đã deferReply ở interactionCreate.
 // - Chưa ack: reply như cũ.
-// - Đã defer, chưa reply: editReply (bỏ cờ ephemeral vì editReply không nhận).
-// - Payload muốn ephemeral/công khai khác với trạng thái defer: followUp đúng
-//   độ hiển thị rồi xóa tin defer, tránh lộ nội dung riêng (giftcode) ra kênh.
+// - Đã defer, chưa reply, cùng độ hiển thị: editReply (bỏ cờ ephemeral
+//   vì editReply không nhận) — tin "đang suy nghĩ" biến thành câu trả lời.
+// - Payload muốn ephemeral/công khai KHÁC trạng thái defer: XÓA tin defer
+//   TRƯỚC rồi mới followUp đúng độ hiển thị. Bản 0.1.15 làm ngược lại
+//   (followUp ephemeral rồi deleteReply) và trên Discord thật tin riêng
+//   biến mất theo tin defer: người dùng thấy "đang suy nghĩ" rồi mất luôn,
+//   không phản hồi, không lỗi (báo cáo /diemdanh trùng ngày 27/12).
+//   Xóa trước thì followUp sinh sau, không còn gì xóa nó nữa; token
+//   interaction vẫn còn hạn 15 phút nên followUp sau deleteReply vẫn hợp lệ.
 // - Đã reply rồi: followUp, tuyệt đối không ack lần hai.
+// Cờ ephemeral đổi sang flags MessageFlags.Ephemeral (64) cho reply/followUp:
+// discord.js mới đã deprecated trường ephemeral.
+const EPHEMERAL_FLAG = 64; // MessageFlags.Ephemeral
+function withEphemeralFlag(data, wantEphemeral) {
+  const out = { ...data };
+  delete out.ephemeral;
+  const flags = typeof out.flags === 'number' ? out.flags : 0;
+  out.flags = wantEphemeral ? flags | EPHEMERAL_FLAG : flags & ~EPHEMERAL_FLAG;
+  if (!out.flags) delete out.flags;
+  return out;
+}
 async function respond(interaction, payload) {
   const data = typeof payload === 'string' ? { content: payload } : { ...payload };
-  const wantEphemeral = Boolean(data.ephemeral);
+  const wantEphemeral = Boolean(data.ephemeral) || Boolean(data.flags & EPHEMERAL_FLAG);
   if (interaction.deferred && !interaction.replied) {
     const deferredEphemeral = Boolean(interaction.ephemeral);
     if (wantEphemeral !== deferredEphemeral) {
-      const sent = await interaction.followUp(data);
       await interaction.deleteReply().catch(() => {});
-      return sent;
+      return interaction.followUp(withEphemeralFlag(data, wantEphemeral));
     }
     delete data.ephemeral;
+    if (typeof data.flags === 'number') {
+      data.flags &= ~EPHEMERAL_FLAG;
+      if (!data.flags) delete data.flags;
+    }
     return interaction.editReply(data);
   }
-  if (interaction.replied || interaction.deferred) return interaction.followUp(data);
-  return interaction.reply(data);
+  if (interaction.replied || interaction.deferred) {
+    return interaction.followUp(withEphemeralFlag(data, wantEphemeral));
+  }
+  return interaction.reply(withEphemeralFlag(data, wantEphemeral));
 }
 
 module.exports = { todayVN, dateVN, levelFromXp, xpForNextLevel, isAdmin, embed, modLog, findModChannel, respond };

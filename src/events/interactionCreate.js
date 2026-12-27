@@ -12,7 +12,8 @@ const { embed, respond } = require('../utils');
 async function deferFirst(interaction, ephemeral) {
   if (interaction.deferred || interaction.replied) return true; // đã ack, không ack lại
   try {
-    await interaction.deferReply(ephemeral ? { ephemeral: true } : {});
+    // flags MessageFlags.Ephemeral (64): discord.js mới deprecated ephemeral.
+    await interaction.deferReply(ephemeral ? { flags: 64 } : {});
     return true;
   } catch (err) {
     if (err && err.code === 10062) {
@@ -33,7 +34,22 @@ module.exports = {
         const cmd = client.commands.get(interaction.commandName);
         // deferEphemeral do từng lệnh khai: lệnh chứa nội dung riêng
         // (giftcode, sao lưu...) defer ephemeral để không lộ ra kênh.
-        if (!(await deferFirst(interaction, !cmd || cmd.deferEphemeral))) return;
+        // Lệnh có kết quả lúc riêng lúc công khai (/diemdanh) khai dạng
+        // hàm deferEphemeral(interaction) để chọn đúng ngay từ đầu,
+        // tránh lệch defer phải followUp + deleteReply (tin riêng mất
+        // theo tin defer, lỗi 0.1.15). Hàm lỗi thì defer ephemeral cho an toàn.
+        let deferEphemeral = !cmd;
+        if (cmd) {
+          try {
+            deferEphemeral = typeof cmd.deferEphemeral === 'function'
+              ? Boolean(cmd.deferEphemeral(interaction))
+              : Boolean(cmd.deferEphemeral);
+          } catch (e) {
+            console.error('[bot] deferEphemeral lỗi, defer ephemeral:', interaction.commandName, e);
+            deferEphemeral = true;
+          }
+        }
+        if (!(await deferFirst(interaction, deferEphemeral))) return;
         if (!cmd) {
           return respond(interaction, {
             content: 'Lệnh này không còn dùng được nữa, thử lại sau nhé.',

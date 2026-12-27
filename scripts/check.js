@@ -239,17 +239,17 @@ ok('sao lưu tự động (đúng giờ + chống gửi trùng)');
         calls.push(['deferReply', o || {}]);
         if (opts.deferCode) { const e = new Error('Unknown interaction'); e.code = opts.deferCode; throw e; }
         if (it.deferred || it.replied) throw new Error('double ack defer');
-        it.deferred = true; it.ephemeral = Boolean(o && o.ephemeral);
+        it.deferred = true; it.ephemeral = Boolean(o && (o.ephemeral || (o.flags & 64)));
       },
       reply: async (p) => {
         calls.push(['reply', p]);
         if (it.deferred || it.replied) throw new Error('double ack reply');
-        it.replied = true; it.ephemeral = Boolean(p && p.ephemeral); return p;
+        it.replied = true; it.ephemeral = Boolean(p && (p.ephemeral || (p.flags & 64))); return p;
       },
       editReply: async (p) => {
         calls.push(['editReply', p]);
         if (!it.deferred) throw new Error('editReply khi chưa defer');
-        if (p && p.ephemeral) throw new Error('editReply không được mang cờ ephemeral');
+        if (p && (p.ephemeral || (p.flags & 64))) throw new Error('editReply không được mang cờ ephemeral');
         it.replied = true; return p;
       },
       followUp: async (p) => { calls.push(['followUp', p]); return p; },
@@ -269,16 +269,19 @@ ok('sao lưu tự động (đúng giờ + chống gửi trùng)');
   }]]) });
   if (order.join(',') !== 'defer,execute' || kinds(it) !== 'deferReply,editReply')
     throw new Error('phải defer trước execute rồi editReply: ' + order + ' / ' + kinds(it));
-  // Payload ephemeral sau defer công khai: followUp riêng + xóa tin defer, không lộ kênh
+  // 0.1.16: payload ephemeral sau defer công khai phải XÓA tin defer TRƯỚC
+  // rồi mới followUp riêng (flags 64). Thứ tự cũ followUp -> deleteReply làm
+  // tin riêng biến mất theo tin defer trên Discord thật ("đang suy nghĩ"
+  // rồi mất luôn, /diemdanh trùng ngày 27/12).
   it = fakeInteraction({}); it.deferred = true; it.ephemeral = false;
   await utils.respond(it, { content: 'rieng', ephemeral: true });
-  if (kinds(it) !== 'followUp,deleteReply' || !it.calls[0][1].ephemeral)
-    throw new Error('ephemeral sau defer công khai phải followUp riêng: ' + kinds(it));
-  // Payload công khai sau defer ephemeral: followUp công khai + xóa tin defer
+  if (kinds(it) !== 'deleteReply,followUp' || !(it.calls[1][1].flags & 64) || it.calls[1][1].ephemeral)
+    throw new Error('ephemeral sau defer công khai phải deleteReply rồi followUp flags 64: ' + kinds(it));
+  // Payload công khai sau defer ephemeral: cũng xóa trước, followUp không flags 64
   it = fakeInteraction({}); it.deferred = true; it.ephemeral = true;
   await utils.respond(it, { content: 'chung' });
-  if (kinds(it) !== 'followUp,deleteReply' || it.calls[0][1].ephemeral)
-    throw new Error('công khai sau defer ephemeral phải followUp chung: ' + kinds(it));
+  if (kinds(it) !== 'deleteReply,followUp' || (it.calls[1][1].flags & 64))
+    throw new Error('công khai sau defer ephemeral phải deleteReply rồi followUp chung: ' + kinds(it));
   // Đã reply rồi: chỉ followUp, không ack lại
   it = fakeInteraction({}); it.replied = true;
   await utils.respond(it, { content: 'them', ephemeral: true });
@@ -300,22 +303,36 @@ ok('sao lưu tự động (đúng giờ + chống gửi trùng)');
   await interactionCreate.execute(it, { commands: new Map() });
   if (kinds(it) !== 'deferReply,editReply' || !it.ephemeral)
     throw new Error('nút lạ phải defer ephemeral + editReply: ' + kinds(it));
-  // /diemdanh thật trên db tạm: lần 1 editReply công khai, lần 2 cùng ngày
-  // followUp ephemeral + xóa defer, XP chỉ cộng 1 lần
+  // /diemdanh thật trên db tạm, đi qua interactionCreate như Discord thật:
+  // lần 1 defer công khai -> editReply; lần 2 cùng ngày deferEphemeral()
+  // phải chọn ephemeral ngay từ đầu -> editReply riêng, TUYỆT ĐỐI không
+  // followUp/deleteReply (đường làm tin biến mất ở 0.1.15), XP cộng 1 lần.
   const ddDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ccct-dd-'));
   db.file = path.join(ddDir, 'db.json');
   db.data = { users: {}, giftcodes: [], claims: {}, games: {}, tickets: {}, giftcodeRoles: {} };
   const diemdanh = require('../src/commands/diemdanh');
-  if (diemdanh.deferEphemeral !== false) throw new Error('/diemdanh phải defer công khai');
-  it = fakeInteraction({}); it.deferred = true;
-  await diemdanh.execute(it);
+  if (typeof diemdanh.deferEphemeral !== 'function')
+    throw new Error('/diemdanh phải khai deferEphemeral dạng hàm chọn theo trạng thái');
+  const ddClient = { commands: new Map([['diemdanh', diemdanh]]) };
+  it = fakeInteraction({});
+  if (diemdanh.deferEphemeral(it) !== false)
+    throw new Error('chưa điểm danh hôm nay phải defer công khai');
+  await interactionCreate.execute(it, ddClient);
   const xp1 = db.data.users['u-diemdanh'].xp;
-  if (kinds(it) !== 'editReply' || !(xp1 > 0)) throw new Error('/diemdanh lần 1 sai: ' + kinds(it));
-  it = fakeInteraction({}); it.deferred = true;
-  await diemdanh.execute(it);
-  if (kinds(it) !== 'followUp,deleteReply' || db.data.users['u-diemdanh'].xp !== xp1)
-    throw new Error('/diemdanh trùng ngày sai: ' + kinds(it));
+  if (kinds(it) !== 'deferReply,editReply' || it.ephemeral || !(xp1 > 0))
+    throw new Error('/diemdanh lần 1 sai: ' + kinds(it) + ' ephemeral=' + it.ephemeral);
+  it = fakeInteraction({});
+  if (diemdanh.deferEphemeral(it) !== true)
+    throw new Error('đã điểm danh hôm nay phải defer ephemeral ngay từ đầu');
+  await interactionCreate.execute(it, ddClient);
+  if (kinds(it) !== 'deferReply,editReply' || !it.ephemeral ||
+      !(it.calls[0][1].flags & 64) || db.data.users['u-diemdanh'].xp !== xp1)
+    throw new Error('/diemdanh trùng ngày phải defer ephemeral + editReply, không followUp/deleteReply: ' + kinds(it));
+  const ddEmbed = it.calls[1][1].embeds[0];
+  const ddTitle = ddEmbed.data ? ddEmbed.data.title : ddEmbed.title;
+  if (ddTitle !== 'Đã điểm danh hôm nay rồi')
+    throw new Error('/diemdanh trùng ngày sai nội dung: ' + ddTitle);
   fs.rmSync(ddDir, { recursive: true, force: true });
-  ok('ack interaction (defer đầu -> editReply/followUp, chống double-ack, 10062 bỏ qua, /diemdanh)');
+  ok('ack interaction (defer đúng độ hiển thị -> editReply, lệch defer xóa trước followUp, 10062 bỏ qua, /diemdanh trùng ngày)');
   console.log('\nTẤT CẢ ' + pass + ' MỤC KIỂM TRA ĐỀU QUA');
 })().catch((e) => { console.error(e); process.exit(1); });

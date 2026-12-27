@@ -1,0 +1,18 @@
+Điêu Thuyền 0.1.16 — sửa /diemdanh "đang suy nghĩ" rồi biến mất
+
+Nguyên nhân: đã điểm danh hôm nay thì câu trả lời là tin riêng (ephemeral),
+nhưng bản 0.1.15 defer công khai rồi trả bằng followUp riêng + deleteReply.
+Trên Discord thật tin riêng biến mất theo tin defer nên người dùng không
+thấy phản hồi nào, cũng không có lỗi trong log.
+
+Đã sửa:
+- /diemdanh chọn độ hiển thị defer ngay từ đầu: đã điểm danh hôm nay thì
+  defer riêng, thành công thì defer công khai; câu trả lời đi thẳng
+  editReply, không còn followUp/deleteReply ở đường này.
+- respond() khi lệch độ hiển thị: xóa tin defer TRƯỚC rồi mới followUp
+  (trước đây làm ngược), dùng flags ephemeral thay trường ephemeral cũ.
+
+Cập nhật trên Botkeep: Sync từ GitHub chọn Merge (không Replace, mất
+data/db.json), rồi Restart. Log phải hiện ccct-discord-bot@0.1.16 và
+[bot] Đăng nhập thành công. Test /diemdanh hai lần cùng ngày: lần hai
+phải hiện tin riêng "Đã điểm danh hôm nay rồi", không biến mất nữa.
