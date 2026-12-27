@@ -35,8 +35,8 @@ module.exports = {
       s
         .setName('khoa')
         .setDescription('(Admin) Khóa chiến dịch theo role: chỉ role này mới nhận được')
-        .addStringOption((o) => o.setName('chiendich').setDescription('Tên chiến dịch (mặc định: OB)'))
         .addRoleOption((o) => o.setName('role').setDescription('Role được nhận').setRequired(true))
+        .addStringOption((o) => o.setName('chiendich').setDescription('Tên chiến dịch (mặc định: OB)'))
         .addRoleOption((o) => o.setName('role2').setDescription('Role được nhận thêm (không bắt buộc)'))
         .addRoleOption((o) => o.setName('role3').setDescription('Role được nhận thêm (không bắt buộc)'))
     )

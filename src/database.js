@@ -15,6 +15,8 @@ const EMPTY = () => ({
   giftcodeRoles: {}, // campaign -> [{ id, name }] (khóa role; rỗng = mở cho mọi người)
   games: {},      // channelId -> { type:'doanso', secret, max, startedBy, startedAt }
   tickets: {},    // channelId -> { userId, openedAt }
+  giveaways: {},  // id -> { prize, channelId, messageId, endsAt, entries, status, winners }
+  inviteLog: {},  // memberId -> { inviterId, code, firstJoinedAt, joins, leftAt, counted }
   autoBackupSent: '', // ngày VN đã gửi sao lưu tự động (chống gửi trùng)
   botAvatarHash: '', // md5 avatar bot đã set qua API (tránh set lại mỗi lần restart)
 });

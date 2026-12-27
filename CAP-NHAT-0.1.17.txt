@@ -1,0 +1,37 @@
+Điêu Thuyền 0.1.17 — Giveaway + tracklog invite mời thành viên
+
+GIVEAWAY (Admin):
+- /giveaway tao phanthuong:<quà> thoigian:2h songuoi:1 kenh:<kênh> role:<role>
+  Thời gian ghi 30m (30 phút), 2h (2 giờ), 1d (1 ngày). Bỏ trống kênh =
+  kênh hiện tại; bỏ trống role = Quân sĩ trở lên mới tham gia được.
+- Bot đăng bài kèm nút Tham gia, mỗi người bấm 1 lần, bài tự cập nhật
+  số người tham gia. Hết giờ bot tự quay, tag người trúng trong kênh
+  và DM riêng. Restart giữa chừng không mất danh sách/giờ kết thúc.
+- /giveaway ketthuc [ma]  : kết thúc sớm, quay ngay.
+- /giveaway quaylai [ma]  : quay lại, loại người trúng cũ nếu còn người khác.
+- /giveaway danhsach      : xem giveaway đang chạy.
+  Mã giveaway in ở chân bài đăng; bỏ trống mã = cái mới nhất.
+
+TRACKLOG INVITE (sự kiện mời mem):
+- Bot đối chiếu số lượt dùng của từng link mời để biết ai mời ai,
+  kể cả link dùng 1 lần rồi biến mất. Chống farm join-leave-join:
+  mỗi thành viên chỉ tính cho người mời đầu tiên, tối đa 1 điểm đang
+  còn trong server; rời thì trừ, vào lại cộng lại đúng 1.
+- /moiban cuatoi           : thành viên xem lượt mời của mình.
+- /moiban xephang          : (Admin) bảng xếp hạng đang còn / tổng unique.
+- /moiban chitiet thanhvien:<người> : (Admin) chi tiết từng người.
+- Nhật ký vào/ra chỉ ghi ở kênh admin riêng tư (mod-chat riêng),
+  không ping, không noti chat chung.
+
+QUYỀN CẦN CÓ:
+- Tracklog invite cần role Điêu Thuyền có quyền Manage Guild
+  (Cài đặt máy chủ > Vai trò > Điêu Thuyền > Quản lý máy chủ).
+  Log khởi động hiện "[invite] Đã chụp N link mời" là đạt; nếu hiện
+  cảnh báo không đọc được invites là còn thiếu quyền này.
+- Intent GuildInvites bot đã khai sẵn, không cần bật thêm gì ở
+  Developer Portal ngoài Server Members + Message Content như cũ.
+
+Cập nhật trên Botkeep: Sync từ GitHub chọn Merge (không Replace, mất
+data/db.json), rồi Restart. Log phải hiện ccct-discord-bot@0.1.17,
+"[bot] Đã đăng ký 12 lệnh" (lệnh /giveaway + /moiban tự đăng ký,
+không cần deploy tay) và "[invite] Đã chụp ... link mời".

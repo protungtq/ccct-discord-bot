@@ -1,6 +1,6 @@
 'use strict';
 const { Events } = require('discord.js');
-const db = require('../database');
+const invitesService = require('../services/invites');
 const { assignNewbieRole } = require('../services/verify');
 const { deliverWelcome } = require('../services/welcome');
 
@@ -8,24 +8,32 @@ module.exports = {
   name: Events.GuildMemberAdd,
   async execute(member, client) {
     console.log('[welcome] Thành viên mới vào: ' + member.user.tag + ' (' + member.id + ')');
-    // --- Gán credit mời bạn: đối chiếu invites trước/sau ---
+    // --- Tracklog invite (0.1.17): đối chiếu uses trước/sau để biết
+    // ai mời ai; chống farm join-leave-join (chỉ người mời đầu tiên,
+    // tối đa 1 điểm đang còn); nhật ký chỉ vào kênh admin riêng tư,
+    // allowedMentions rỗng nên không noti chat chung. ---
     try {
       const cached = client.inviteCache && client.inviteCache.get(member.guild.id);
-      const now = await member.guild.invites.fetch();
-      if (cached) {
-        const used = now.find((inv) => (cached.get(inv.code) || 0) < inv.uses);
-        if (used && used.inviter && !used.inviter.bot) {
-          const rec = db.user(member.id);
-          rec.invitedBy = used.inviter.id;
-          db.user(used.inviter.id).invites += 1;
-          db.save();
-        }
-      }
-      if (client.inviteCache) {
-        client.inviteCache.set(member.guild.id, new Map(now.map((i) => [i.code, i.uses])));
+      const nowMap = await invitesService.snapshotInvites(member.guild);
+      const used = invitesService.detectUsedInvite(cached, nowMap);
+      const res = invitesService.creditJoin(member, used);
+      if (client.inviteCache) client.inviteCache.set(member.guild.id, nowMap);
+      const who = member.user.tag + ' (' + member.id + ')';
+      if (res.type === 'new') {
+        invitesService.logAdmin(member.guild,
+          '📨 [invite] ' + who + ' vào server qua link của <@' + res.inviterId + '>' +
+          (used && used.code ? ' (mã ' + used.code + ')' : ''));
+      } else if (res.type === 'rejoin') {
+        invitesService.logAdmin(member.guild,
+          '📨 [invite] ' + who + ' vào lại server' +
+          (res.inviterId ? ', credit giữ cho người mời đầu tiên <@' + res.inviterId + '> (không tính thêm)' : ''));
+      } else {
+        invitesService.logAdmin(member.guild,
+          '📨 [invite] ' + who + ' vào server, không xác định được link mời (link vanity/khám phá hoặc bot thiếu quyền Manage Guild)');
       }
     } catch (e) {
-      // Không có quyền đọc invites thì bỏ qua, không chặn welcome
+      console.warn('[invite] Không đọc được danh sách invite: ' + e.message +
+        ' — bot cần quyền Manage Guild (Quản lý máy chủ) để tracklog mời mem');
     }
 
     // --- Autorole Tân binh (thay Carl-bot/Đại Kiều) ---

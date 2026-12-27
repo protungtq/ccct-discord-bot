@@ -334,5 +334,137 @@ ok('sao lưu tự động (đúng giờ + chống gửi trùng)');
     throw new Error('/diemdanh trùng ngày sai nội dung: ' + ddTitle);
   fs.rmSync(ddDir, { recursive: true, force: true });
   ok('ack interaction (defer đúng độ hiển thị -> editReply, lệch defer xóa trước followUp, 10062 bỏ qua, /diemdanh trùng ngày)');
+
+  // 10) Giveaway 0.1.17: tạo -> nút tham gia 1 lần, Quân sĩ+ mới vào,
+  // hết giờ/kết thúc sớm tự quay tag+DM, quay lại loại người trúng cũ,
+  // dữ liệu nằm trong db.json nên Restart không mất.
+  const gaDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ccct-ga-'));
+  db.file = path.join(gaDir, 'db.json');
+  db.data = { users: {}, giftcodes: [], claims: {}, games: {}, tickets: {}, giftcodeRoles: {}, giveaways: {}, inviteLog: {} };
+  const giveaway = require('../src/services/giveaway');
+  if (giveaway.parseDuration('30m') !== 1800000 || giveaway.parseDuration('2h') !== 7200000 ||
+      giveaway.parseDuration('1 ngày') !== 86400000 || giveaway.parseDuration('abc') !== null ||
+      giveaway.parseDuration('0m') !== null || giveaway.parseDuration('31d') !== null)
+    throw new Error('parseDuration sai');
+  const gaRoles = new Map([
+    ['guild1', { id: 'guild1', name: '@everyone', position: 0 }],
+    ['r-new', { id: 'r-new', name: '🌱 Tân binh', position: 5 }],
+    ['r-ver', { id: 'r-ver', name: '🏳️ Quân sĩ', position: 6 }],
+    ['r-vip', { id: 'r-vip', name: 'VIP', position: 7 }],
+  ]);
+  const gaGuild = { id: 'guild1', roles: { everyone: { id: 'guild1' },
+    cache: { find: (fn) => [...gaRoles.values()].find(fn), get: (id) => gaRoles.get(id),
+      values: () => gaRoles.values() } } };
+  const gaMember = (id, roleIds) => ({ id, guild: gaGuild, user: { bot: false },
+    roles: { cache: new Map(roleIds.map((r) => [r, gaRoles.get(r)])) } });
+  const ga = giveaway.createGiveaway({ guildId: 'guild1', channelId: 'ch-ga', prize: '500 Xu',
+    winnerCount: 1, createdBy: 'admin1', endsAt: Date.now() + 3600000 });
+  if (!giveaway.joinGiveaway(ga, gaMember('u-a', ['guild1', 'r-ver'])).ok)
+    throw new Error('Quân sĩ phải tham gia được');
+  if (giveaway.joinGiveaway(ga, gaMember('u-a', ['guild1', 'r-ver'])).reason !== 'da-tham-gia')
+    throw new Error('tham gia 2 lần phải bị chặn');
+  if (giveaway.joinGiveaway(ga, gaMember('u-b', ['guild1', 'r-new'])).reason !== 'thieu-role')
+    throw new Error('Tân binh phải bị chặn khỏi giveaway');
+  if (!giveaway.joinGiveaway(ga, gaMember('u-c', ['guild1', 'r-vip'])).ok)
+    throw new Error('role trên Quân sĩ phải tham gia được');
+  if (!giveaway.joinGiveaway(ga, gaMember('u-d', ['guild1', 'r-ver'])).ok)
+    throw new Error('Quân sĩ thứ hai phải tham gia được');
+  // Role riêng: chỉ đúng role đó
+  const gaVip = giveaway.createGiveaway({ guildId: 'guild1', channelId: 'ch-ga', prize: 'VIP',
+    winnerCount: 1, roleId: 'r-vip', roleName: 'VIP', createdBy: 'admin1', endsAt: Date.now() + 3600000 });
+  if (giveaway.joinGiveaway(gaVip, gaMember('u-e', ['guild1', 'r-ver'])).reason !== 'thieu-role')
+    throw new Error('giveaway khóa VIP phải chặn Quân sĩ thường');
+  if (!giveaway.joinGiveaway(gaVip, gaMember('u-f', ['guild1', 'r-vip'])).ok)
+    throw new Error('VIP phải vào được giveaway VIP');
+  // Lưu xuống đĩa: đọc lại file phải thấy giveaway + entries (Restart không mất)
+  const onDisk = JSON.parse(fs.readFileSync(db.file, 'utf8'));
+  if (!onDisk.giveaways[ga.id] || onDisk.giveaways[ga.id].entries.length !== 3)
+    throw new Error('giveaway không lưu vào db.json');
+  // Kết thúc: sửa bài đăng (nút tắt), tag người trúng trong kênh, DM riêng
+  const gaSent = [], gaDms = [], gaEdits = [];
+  ga.messageId = 'msg-ga'; db.save();
+  const gaChannel = { id: 'ch-ga', isTextBased: () => true,
+    send: async (m) => { gaSent.push(m); },
+    messages: { fetch: async () => ({ edit: async (m) => { gaEdits.push(m); } }) } };
+  const gaClient = {
+    guilds: { cache: new Map([['guild1', { id: 'guild1',
+      channels: { cache: new Map([['ch-ga', gaChannel]]), fetch: async () => gaChannel } }]]) },
+    users: { fetch: async (id) => ({ id, send: async (m) => { gaDms.push([id, m]); } }) },
+  };
+  const endedGa = await giveaway.endGiveaway(gaClient, ga.id);
+  if (!endedGa || endedGa.status !== 'ended' || endedGa.winners.length !== 1 ||
+      !endedGa.entries.includes(endedGa.winners[0]))
+    throw new Error('kết thúc giveaway quay sai');
+  if (gaSent.length !== 1 || !gaSent[0].content.includes('<@' + endedGa.winners[0] + '>') ||
+      gaDms.length !== 1 || gaDms[0][0] !== endedGa.winners[0] || gaEdits.length !== 1)
+    throw new Error('kết thúc phải tag trong kênh + DM người trúng + sửa bài đăng');
+  const btn = gaEdits[0].components[0].components[0];
+  if (!(btn.data ? btn.data.disabled : btn.disabled)) throw new Error('nút Tham gia phải tắt sau khi kết thúc');
+  if (await giveaway.endGiveaway(gaClient, ga.id)) throw new Error('kết thúc 2 lần phải bị chặn');
+  if (giveaway.joinGiveaway(ga, gaMember('u-z', ['guild1', 'r-ver'])).reason !== 'da-ket-thuc')
+    throw new Error('hết giveaway không được tham gia nữa');
+  // Quay lại: loại người trúng cũ khi còn người khác
+  const firstWinner = endedGa.winners[0];
+  const rerolled = await giveaway.rerollGiveaway(gaClient, ga.id);
+  if (!rerolled || rerolled.winners[0] === firstWinner || rerolled.rerolls !== 1)
+    throw new Error('quay lại phải ra người khác người trúng cũ');
+  ok('giveaway (Quân sĩ+/role riêng, 1 lần/người, lưu db, tự quay tag+DM, quay lại)');
+  fs.rmSync(gaDir, { recursive: true, force: true });
+
+  // 11) Tracklog invite 0.1.17: uses diff, link 1 lần biến mất,
+  // join-leave-join chỉ tính 1, log chỉ kênh admin riêng không ping.
+  const invDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ccct-inv-'));
+  db.file = path.join(invDir, 'db.json');
+  db.data = { users: {}, giftcodes: [], claims: {}, games: {}, tickets: {}, giftcodeRoles: {}, giveaways: {}, inviteLog: {} };
+  const invitesSvc = require('../src/services/invites');
+  const cached = new Map([['abc', { uses: 2, inviterId: 'inv1' }], ['xyz', { uses: 0, inviterId: 'inv2' }]]);
+  const nowMap = new Map([['abc', { uses: 3, inviterId: 'inv1' }], ['xyz', { uses: 0, inviterId: 'inv2' }]]);
+  const used1 = invitesSvc.detectUsedInvite(cached, nowMap);
+  if (!used1 || used1.code !== 'abc' || used1.inviterId !== 'inv1') throw new Error('uses diff sai');
+  const used2 = invitesSvc.detectUsedInvite(cached, new Map([['abc', { uses: 2, inviterId: 'inv1' }]]));
+  if (!used2 || used2.code !== 'xyz' || used2.inviterId !== 'inv2')
+    throw new Error('link dùng 1 lần biến mất phải ghi credit cho inv2');
+  if (invitesSvc.detectUsedInvite(cached, cached)) throw new Error('không ai dùng thì không được ghi credit');
+  const invMember = (id) => ({ id, guild: gaGuild, user: { bot: false, tag: id + '#1' } });
+  let rInv = invitesSvc.creditJoin(invMember('mem1'), used1);
+  if (rInv.type !== 'new' || db.data.users.inv1.invites !== 1) throw new Error('credit lần đầu sai');
+  invitesSvc.handleLeave(invMember('mem1'));
+  if (db.data.users.inv1.invites !== 0 || invitesSvc.myInvites('inv1').total !== 1)
+    throw new Error('rời server phải trừ điểm đang còn, giữ tổng unique');
+  // Vào lại bằng link người khác: credit vẫn của người mời đầu tiên, tổng vẫn 1
+  rInv = invitesSvc.creditJoin(invMember('mem1'), { code: 'xyz', inviterId: 'inv2' });
+  if (rInv.type !== 'rejoin' || rInv.inviterId !== 'inv1' ||
+      db.data.users.inv1.invites !== 1 || (db.data.users.inv2 ? db.data.users.inv2.invites : 0) !== 0 ||
+      invitesSvc.myInvites('inv1').total !== 1 || invitesSvc.myInvites('inv1').active !== 1)
+    throw new Error('join-leave-join phải tính đúng 1 lần cho người mời đầu tiên');
+  // Farm vòng nữa vẫn không lên 2
+  invitesSvc.handleLeave(invMember('mem1'));
+  invitesSvc.creditJoin(invMember('mem1'), used1);
+  if (db.data.users.inv1.invites !== 1 || invitesSvc.leaderboard()[0].total !== 1)
+    throw new Error('farm join-leave-join vòng 2 vẫn phải là 1');
+  // Tự mời chính mình / không rõ link: không credit
+  rInv = invitesSvc.creditJoin(invMember('mem2'), { code: 'self', inviterId: 'mem2' });
+  if (rInv.type !== 'unknown' || invitesSvc.myInvites('mem2').total !== 0)
+    throw new Error('tự mời chính mình không được tính');
+  // Log admin: kênh riêng mới ghi, allowedMentions rỗng; kênh công khai thì không
+  const logGuild = (isPrivate) => {
+    const sent = [];
+    const ch = { id: 'ch-mod', name: 'mod-chat', isTextBased: () => true, sent,
+      send: async (m) => { sent.push(m); },
+      permissionOverwrites: { cache: { get: () => ({ deny: { has: () => isPrivate } }) } } };
+    return { id: 'guild1', _sent: sent,
+      roles: { everyone: { id: 'guild1' }, cache: { find: () => null } },
+      channels: { cache: { get: () => undefined, find: (fn) => [ch].find(fn) } } };
+  };
+  let lg = logGuild(true);
+  if (!invitesSvc.logAdmin(lg, 'test') || lg._sent.length !== 1 ||
+      JSON.stringify(lg._sent[0].allowedMentions) !== '{"parse":[]}')
+    throw new Error('log invite phải vào kênh admin riêng, không ping');
+  lg = logGuild(false);
+  if (invitesSvc.logAdmin(lg, 'test') || lg._sent.length !== 0)
+    throw new Error('kênh công khai tuyệt đối không ghi log invite');
+  ok('tracklog invite (uses diff/link 1 lần, chống farm join-leave-join, log admin riêng)');
+  fs.rmSync(invDir, { recursive: true, force: true });
+
   console.log('\nTẤT CẢ ' + pass + ' MỤC KIỂM TRA ĐỀU QUA');
 })().catch((e) => { console.error(e); process.exit(1); });

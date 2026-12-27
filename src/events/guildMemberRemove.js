@@ -1,17 +1,17 @@
 'use strict';
 const { Events } = require('discord.js');
-const db = require('../database');
+const invitesService = require('../services/invites');
 
 module.exports = {
   name: Events.GuildMemberRemove,
   execute(member) {
-    // Người được mời rời server -> trừ credit của người mời (giữ BXH trung thực)
-    const rec = db.data.users[member.id];
-    if (rec && rec.invitedBy) {
-      const inviter = db.data.users[rec.invitedBy];
-      if (inviter && inviter.invites > 0) inviter.invites -= 1;
-      rec.invitedBy = '';
-      db.save();
+    // Rời server: trừ điểm đang còn của người mời đầu tiên nhưng GIỮ
+    // lịch sử trong inviteLog — vào lại không tính thành lượt mời mới
+    // (chống farm join-leave-join cho sự kiện mời mem).
+    const res = invitesService.handleLeave(member);
+    if (res && res.inviterId) {
+      invitesService.logAdmin(member.guild,
+        '📨 [invite] ' + member.user.tag + ' (' + member.id + ') rời server, trừ 1 điểm đang còn của <@' + res.inviterId + '>');
     }
   },
 };

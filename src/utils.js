@@ -21,9 +21,10 @@ function xpForNextLevel(xp) {
 function isAdmin(member) {
   if (!member) return false;
   if (member.permissions && member.permissions.has('Administrator')) return true;
-  return member.roles && member.roles.cache
-    ? member.roles.cache.some((r) => config.adminRoles.includes(r.name))
-    : false;
+  const cache = member.roles && member.roles.cache;
+  if (!cache) return false;
+  const roles = typeof cache.values === 'function' ? [...cache.values()] : [];
+  return roles.some((r) => config.adminRoles.includes(r.name));
 }
 function embed(title, description, color) {
   const e = new EmbedBuilder()

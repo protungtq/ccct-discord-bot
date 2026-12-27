@@ -5,6 +5,8 @@ const { startAutoBackup } = require('../services/autobackup');
 const { syncAvatar } = require('../services/avatarsync');
 const { sweepStaleWelcomeChannels } = require('../services/welcome');
 const { diagnoseVerify, sweepVerifyReactions } = require('../services/verify');
+const { startGiveawayScheduler } = require('../services/giveaway');
+const invitesService = require('../services/invites');
 
 module.exports = {
   name: Events.ClientReady,
@@ -26,6 +28,19 @@ module.exports = {
     }, 60 * 60 * 1000);
     // Sao lưu tự động 23h: gửi file qua DM chủ server (fallback #mod-chat)
     startAutoBackup(client);
+    // Giveaway: hẹn lại các giveaway đang chạy sau Restart + quét 30s
+    startGiveawayScheduler(client);
+    // Tự đăng ký slash command cho từng server (lệnh mới như /giveaway,
+    // /moiban hiện ngay sau Restart, không cần chạy deploy tay)
+    for (const guild of client.guilds.cache.values()) {
+      try {
+        const cmds = [...client.commands.values()].map((c) => c.data.toJSON());
+        await guild.commands.set(cmds);
+        console.log('[bot] Đã đăng ký ' + cmds.length + ' lệnh cho server ' + guild.name);
+      } catch (e) {
+        console.warn('[bot] Đăng ký lệnh cho ' + guild.name + ' lỗi: ' + e.message);
+      }
+    }
     // Cache lời mời để đối chiếu khi có member mới (invite tracking)
     client.inviteCache = new Map();
     for (const guild of client.guilds.cache.values()) {
@@ -60,10 +75,11 @@ module.exports = {
         }, 60 * 1000);
       }
       try {
-        const invites = await guild.invites.fetch();
-        client.inviteCache.set(guild.id, new Map(invites.map((i) => [i.code, i.uses])));
+        client.inviteCache.set(guild.id, await invitesService.snapshotInvites(guild));
+        console.log('[invite] Đã chụp ' + client.inviteCache.get(guild.id).size + ' link mời của ' + guild.name + ' để tracklog');
       } catch (e) {
-        console.warn('[bot] Không đọc được invites của ' + guild.name + ' (mã lỗi ' + e.code + ': ' + e.message + ')');
+        console.warn('[invite] Không đọc được invites của ' + guild.name + ' (mã lỗi ' + e.code + ': ' + e.message +
+          ') — cấp quyền Manage Guild (Quản lý máy chủ) cho role Điêu Thuyền để tracklog mời mem chạy');
       }
     }
   },

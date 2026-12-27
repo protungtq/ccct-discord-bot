@@ -2,6 +2,8 @@
 const { Events } = require('discord.js');
 const tickets = require('../services/tickets');
 const giftcodeService = require('../services/giftcode');
+const giveawayService = require('../services/giveaway');
+const db = require('../database');
 const { embed, respond } = require('../utils');
 
 // Discord chỉ cho bot 3 giây để ack interaction; quá hạn là lỗi
@@ -84,6 +86,26 @@ module.exports = {
               : res.reason === 'thieu-role'
                 ? 'Chiến dịch ' + campaign + ' chỉ dành cho role: ' + gate.map((r) => r.name).join(', ') + '. Bạn chưa có role này nên chưa nhận được.'
                 : 'Đã phát hết giftcode đợt này. Chờ đợi đợt tiếp theo nhé!';
+          return respond(interaction, { content: msg, ephemeral: true });
+        }
+        if (interaction.customId.startsWith('ga_join:')) {
+          const gaId = interaction.customId.slice('ga_join:'.length);
+          const ga = (db.data.giveaways || {})[gaId];
+          const res = giveawayService.joinGiveaway(ga, interaction.member);
+          if (res.ok) {
+            await giveawayService.refreshMessage(client, ga).catch(() => {});
+            return respond(interaction, {
+              content: '🎉 Đã ghi danh giveaway **' + ga.prize + '**! Hiện có ' + res.count +
+                ' người tham gia, kết thúc <t:' + Math.floor(ga.endsAt / 1000) + ':R>. Chúc bạn may mắn!',
+              ephemeral: true,
+            });
+          }
+          const msg = res.reason === 'da-tham-gia'
+            ? 'Bạn đã tham gia giveaway này rồi, mỗi người chỉ ghi danh 1 lần nhé.'
+            : res.reason === 'thieu-role'
+              ? 'Giveaway này chỉ dành cho ' + (ga && ga.roleId ? 'role <@&' + ga.roleId + '>' : 'Quân sĩ trở lên') +
+                '. Ghé kênh nội quy bấm ✅ lên Quân sĩ rồi quay lại nhé!'
+              : 'Giveaway này đã kết thúc rồi.';
           return respond(interaction, { content: msg, ephemeral: true });
         }
         return respond(interaction, {
