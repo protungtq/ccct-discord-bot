@@ -70,22 +70,15 @@ module.exports = {
           const campaign = interaction.customId === 'gc_claim' ? 'OB' : interaction.customId.slice('gc_claim:'.length);
           const memberRoleIds = interaction.member ? [...interaction.member.roles.cache.keys()] : [];
           const res = giftcodeService.claim(interaction.user.id, campaign, memberRoleIds);
-          if (res.ok) {
-            // Gửi code qua tin nhắn riêng (ephemeral), không lộ ra kênh công cộng
-            return respond(interaction, {
-              embeds: [
-                embed('Giftcode của bạn', 'Mã của bạn: **' + res.code + '**\nGiữ kín mã này nhé!', 0x57f287),
-              ],
-              ephemeral: true,
-            });
-          }
+          if (res.ok) return giftcodeService.deliver(interaction, res.code, campaign, false);
+          if (res.reason === 'da-nhan') return giftcodeService.deliver(interaction, res.code, campaign, true);
           const gate = giftcodeService.gateRoles(campaign);
-          const msg =
-            res.reason === 'da-nhan'
-              ? 'Bạn đã nhận giftcode rồi: **' + res.code + '**'
-              : res.reason === 'thieu-role'
-                ? 'Chiến dịch ' + campaign + ' chỉ dành cho role: ' + gate.map((r) => r.name).join(', ') + '. Bạn chưa có role này nên chưa nhận được.'
-                : 'Đã phát hết giftcode đợt này. Chờ đợi đợt tiếp theo nhé!';
+          const msg = res.reason === 'thieu-role'
+            ? 'Chiến dịch ' + campaign + ' chỉ dành cho role: ' + gate.map((r) => r.name).join(', ') + '. Bạn chưa có role này nên chưa nhận được.'
+            : res.reason === 'chung-tat' ? 'Đợt giftcode này đã tắt phát rồi.'
+            : res.reason === 'chung-het-han' ? 'Đợt giftcode này đã hết hạn phát.'
+            : res.reason === 'chung-het-luot' ? 'Đợt giftcode này đã phát đủ số lượt.'
+            : 'Đã phát hết giftcode đợt này. Chờ đợi đợt tiếp theo nhé!';
           return respond(interaction, { content: msg, ephemeral: true });
         }
         if (interaction.customId.startsWith('ga_join:')) {

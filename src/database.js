@@ -13,6 +13,7 @@ const EMPTY = () => ({
   giftcodes: [],  // { code, campaign, claimedBy, claimedAt }
   claims: {},     // userId -> { campaign: code }
   giftcodeRoles: {}, // campaign -> [{ id, name }] (khóa role; rỗng = mở cho mọi người)
+  giftcodeCommon: {}, // campaign -> { code, expiresAt, limit(0=vô hạn), active, recipients }
   games: {},      // channelId -> { type:'doanso', secret, max, startedBy, startedAt }
   tickets: {},    // channelId -> { userId, openedAt }
   giveaways: {},  // id -> { prize, channelId, messageId, endsAt, entries, status, winners }

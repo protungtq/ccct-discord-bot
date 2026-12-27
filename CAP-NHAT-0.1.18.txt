@@ -1,0 +1,9 @@
+Điêu Thuyền 0.1.18 — Code chung vô hạn
+- /giftcode chung tao ma:<mã> chiendich:OB han:7d gioihan:0 role:<role>
+  gioihan:0 = vô hạn lượt; bỏ han = không hạn; role không bắt buộc.
+  Tạo lại cùng chiến dịch = cập nhật mã/hạn/giới hạn, giữ người đã nhận.
+- /giftcode chung xem | /giftcode chung tat
+- Thành viên nhận bằng /giftcode nhan hoặc nút panel cũ, mỗi account 1 lần/chiến dịch.
+  Mã gửi DM riêng; khóa DM thì hiện ephemeral.
+- Một chiến dịch chỉ 1 kiểu: code chung hoặc kho mã riêng, không lẫn.
+Botkeep: Sync Merge (không Replace) -> Restart, log hiện 0.1.18.

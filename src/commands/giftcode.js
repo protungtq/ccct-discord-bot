@@ -43,9 +43,23 @@ module.exports = {
     .addSubcommand((s) =>
       s.setName('mokhoa').setDescription('(Admin) Mở khóa chiến dịch: mọi người đều nhận được')
         .addStringOption((o) => o.setName('chiendich').setDescription('Tên chiến dịch (mặc định: OB)'))
+    )
+    .addSubcommandGroup((g) =>
+      g.setName('chung').setDescription('(Admin) Code chung dùng chung cả chiến dịch')
+        .addSubcommand((s) => s.setName('tao').setDescription('(Admin) Tạo/cập nhật code chung (giới hạn 0 = vô hạn)')
+          .addStringOption((o) => o.setName('ma').setDescription('Mã dùng chung').setRequired(true))
+          .addStringOption((o) => o.setName('chiendich').setDescription('Tên chiến dịch (mặc định: OB)'))
+          .addStringOption((o) => o.setName('han').setDescription('Hạn phát: 30m, 2h, 7d (bỏ trống = không hạn)'))
+          .addIntegerOption((o) => o.setName('gioihan').setDescription('Tổng số lượt, 0 = vô hạn (mặc định 0)').setMinValue(0))
+          .addRoleOption((o) => o.setName('role').setDescription('Chỉ role này nhận được (không bắt buộc)')))
+        .addSubcommand((s) => s.setName('tat').setDescription('(Admin) Tắt phát code chung ngay')
+          .addStringOption((o) => o.setName('chiendich').setDescription('Tên chiến dịch (mặc định: OB)')))
+        .addSubcommand((s) => s.setName('xem').setDescription('(Admin) Xem trạng thái code chung')
+          .addStringOption((o) => o.setName('chiendich').setDescription('Tên chiến dịch (mặc định: OB)')))
     ),
   async execute(interaction) {
     const sub = interaction.options.getSubcommand();
+    const group = interaction.options.getSubcommandGroup(false);
     const campaign = interaction.options.getString('chiendich') || 'OB';
     const memberRoleIds = interaction.member
       ? [...interaction.member.roles.cache.keys()]
@@ -57,36 +71,64 @@ module.exports = {
 
     if (sub === 'nhan') {
       const res = service.claim(interaction.user.id, campaign, memberRoleIds);
-      if (res.ok) {
-        return respond(interaction, {
-          embeds: [embed('Giftcode của bạn', 'Mã: **' + res.code + '** (chiến dịch ' + campaign + ')\nGiữ kín mã này nhé!', 0x57f287)],
-          ephemeral: true,
-        });
-      }
-      return respond(interaction, {
-        content:
-          res.reason === 'da-nhan'
-            ? 'Bạn đã nhận rồi: **' + res.code + '**'
-            : res.reason === 'thieu-role'
-              ? 'Chiến dịch ' + campaign + gateText() + '. Bạn chưa có role này nên chưa nhận được.'
-              : 'Đã phát hết giftcode chiến dịch ' + campaign + '. Chờ đợi đợt tiếp theo nhé!',
-        ephemeral: true,
-      });
+      if (res.ok) return service.deliver(interaction, res.code, campaign, false);
+      if (res.reason === 'da-nhan') return service.deliver(interaction, res.code, campaign, true);
+      const msg = res.reason === 'thieu-role'
+        ? 'Chiến dịch ' + campaign + gateText() + '. Bạn chưa có role này nên chưa nhận được.'
+        : res.reason === 'chung-tat' ? 'Đợt giftcode ' + campaign + ' đã tắt phát rồi.'
+        : res.reason === 'chung-het-han' ? 'Đợt giftcode ' + campaign + ' đã hết hạn phát.'
+        : res.reason === 'chung-het-luot' ? 'Đợt giftcode ' + campaign + ' đã phát đủ số lượt.'
+        : 'Đã phát hết giftcode chiến dịch ' + campaign + '. Chờ đợi đợt tiếp theo nhé!';
+      return respond(interaction, { content: msg, ephemeral: true });
     }
 
     if (sub === 'conlai') {
-      return respond(interaction, {
-        content: 'Giftcode chiến dịch **' + campaign + '** còn lại: **' + service.remaining(campaign) + '** mã.' + gateText(),
-        ephemeral: !isAdmin(interaction.member),
-      });
+      const info = service.commonInfo(campaign);
+      const text = info
+        ? 'Giftcode chung chiến dịch **' + campaign + '**: đã phát **' + info.claimed + '** lượt, còn lại **' +
+          (info.remaining === Infinity ? 'vô hạn' : info.remaining) + '**' +
+          (!info.active ? ' (đã tắt)' : info.expired ? ' (đã hết hạn)' : '') + '.' + gateText()
+        : 'Giftcode chiến dịch **' + campaign + '** còn lại: **' + service.remaining(campaign) + '** mã.' + gateText();
+      return respond(interaction, { content: text, ephemeral: !isAdmin(interaction.member) });
     }
 
     if (!isAdmin(interaction.member)) {
       return respond(interaction, { content: 'Lệnh này chỉ dành cho Admin/Mod.', ephemeral: true });
     }
+    if (group === 'chung') {
+      if (sub === 'tao') {
+        const hanText = interaction.options.getString('han');
+        const hanMs = hanText ? service.parseHan(hanText) : 0;
+        if (hanText && !hanMs) return respond(interaction, { content: 'Hạn chưa đúng định dạng. Ghi kiểu `30m`, `2h` hoặc `7d`, bỏ trống là không hạn.', ephemeral: true });
+        const res = service.createCommon({ code: interaction.options.getString('ma'), campaign, hanMs,
+          limit: interaction.options.getInteger('gioihan') || 0,
+          role: interaction.options.getRole('role'), createdBy: interaction.user.id });
+        if (!res.ok) return respond(interaction, { content: res.reason === 'co-kho-rieng'
+          ? 'Chiến dịch **' + campaign + '** đang có kho mã riêng nên không tạo code chung lẫn vào được. Dùng tên chiến dịch khác nhé.'
+          : 'Thiếu mã dùng chung.', ephemeral: true });
+        const i = res.info;
+        return respond(interaction, { content: (res.updated ? 'Đã cập nhật' : 'Đã tạo') + ' code chung chiến dịch **' + campaign + '**: **' + i.code + '**' +
+          ', giới hạn ' + (i.limit > 0 ? i.limit + ' lượt' : 'vô hạn') +
+          (i.expiresAt ? ', hết hạn <t:' + Math.floor(i.expiresAt / 1000) + ':R>' : ', không hạn') +
+          ', đã phát ' + i.claimed + ' lượt.' + gateText(), ephemeral: true });
+      }
+      if (sub === 'tat') {
+        const info = service.disableCommon(campaign);
+        return respond(interaction, { content: info ? 'Đã tắt phát code chung chiến dịch **' + campaign + '**. Người đã nhận vẫn giữ mã.' : 'Chiến dịch **' + campaign + '** chưa có code chung.', ephemeral: true });
+      }
+      if (sub === 'xem') {
+        const i = service.commonInfo(campaign);
+        return respond(interaction, { content: i ? 'Code chung **' + campaign + '**: **' + i.code + '** — ' +
+          (!i.active ? 'đã tắt' : i.expired ? 'đã hết hạn' : 'đang phát') +
+          ', đã phát ' + i.claimed + ' lượt, còn lại ' + (i.remaining === Infinity ? 'vô hạn' : i.remaining) +
+          (i.expiresAt ? ', hết hạn <t:' + Math.floor(i.expiresAt / 1000) + ':R>' : ', không hạn') + '.' + gateText()
+          : 'Chiến dịch **' + campaign + '** chưa có code chung.', ephemeral: true });
+      }
+    }
     if (sub === 'them') {
       const codes = interaction.options.getString('codes').split(/[\s,]+/);
       const added = service.addCodes(codes, campaign);
+      if (added === -1) return respond(interaction, { content: 'Chiến dịch **' + campaign + '** đang dùng code chung nên không nạp kho mã riêng lẫn vào được. Dùng tên chiến dịch khác nhé.', ephemeral: true });
       return respond(interaction, {
         content: 'Đã nạp **' + added + '** mã vào chiến dịch ' + campaign + '. Kho hiện còn: ' + service.remaining(campaign) + ' mã.',
         ephemeral: true,

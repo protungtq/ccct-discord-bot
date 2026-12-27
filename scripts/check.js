@@ -466,5 +466,47 @@ ok('sao lưu tự động (đúng giờ + chống gửi trùng)');
   ok('tracklog invite (uses diff/link 1 lần, chống farm join-leave-join, log admin riêng)');
   fs.rmSync(invDir, { recursive: true, force: true });
 
+
+  // 12) Code chung vô hạn 0.1.18
+  const ccDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ccct-cc-'));
+  db.file = path.join(ccDir, 'db.json');
+  db.data = { users: {}, giftcodes: [], claims: {}, games: {}, tickets: {}, giftcodeRoles: {}, giveaways: {}, inviteLog: {} };
+  let cc = gc.createCommon({ code: 'CHUNG1', campaign: 'OB', hanMs: 0, limit: 0, createdBy: 'admin' });
+  if (!cc.ok || cc.info.remaining !== Infinity) throw new Error('tạo code chung vô hạn sai');
+  for (let i = 0; i < 50; i++) { const r = gc.claim('cc' + i, 'OB', []); if (!r.ok || r.code !== 'CHUNG1') throw new Error('code chung vô hạn phải phát cho mọi người'); }
+  if (gc.claim('cc0', 'OB', []).reason !== 'da-nhan' || gc.commonInfo('OB').claimed !== 50)
+    throw new Error('mỗi account chỉ 1 lần/chiến dịch, bấm lại không tăng lượt');
+  if (gc.addCodes(['RIENG1'], 'OB') !== -1) throw new Error('không được nạp kho riêng lẫn code chung');
+  gc.addCodes(['R1'], 'RIENG');
+  if (gc.createCommon({ code: 'X', campaign: 'RIENG' }).reason !== 'co-kho-rieng')
+    throw new Error('chiến dịch kho riêng không được tạo code chung lẫn');
+  // Giới hạn + role + tắt
+  gc.createCommon({ code: 'VIPCHUNG', campaign: 'VIP2', hanMs: gc.parseHan('7d'), limit: 2, role: { id: 'r-qs', name: 'Quân sĩ' } });
+  if (gc.claim('v0', 'VIP2', []).reason !== 'thieu-role') throw new Error('code chung phải chặn thiếu role');
+  if (!gc.claim('v1', 'VIP2', ['r-qs']).ok || !gc.claim('v2', 'VIP2', ['r-qs']).ok) throw new Error('code chung giới hạn 2 phải phát đủ 2');
+  if (gc.claim('v3', 'VIP2', ['r-qs']).reason !== 'chung-het-luot') throw new Error('hết lượt phải báo đúng');
+  gc.createCommon({ code: 'VIPCHUNG', campaign: 'VIP2', hanMs: 0, limit: 0 }); // gia hạn/bỏ giới hạn, giữ người đã nhận
+  if (gc.commonInfo('VIP2').claimed !== 2 || !gc.claim('v3', 'VIP2', ['r-qs']).ok) throw new Error('cập nhật code chung phải giữ lượt cũ + phát tiếp');
+  gc.disableCommon('VIP2');
+  if (gc.claim('v4', 'VIP2', ['r-qs']).reason !== 'chung-tat') throw new Error('tắt code chung phải chặn phát mới');
+  if (gc.claim('v1', 'VIP2', ['r-qs']).code !== 'VIPCHUNG') throw new Error('đã nhận vẫn xem lại được mã sau khi tắt');
+  // Hết hạn
+  gc.createCommon({ code: 'HETHAN', campaign: 'HH', hanMs: 60000, limit: 0 });
+  db.data.giftcodeCommon.HH.expiresAt = Date.now() - 1;
+  if (gc.claim('h1', 'HH', []).reason !== 'chung-het-han') throw new Error('hết hạn phải chặn');
+  if (gc.parseHan('7d') !== 7 * 86400000 || gc.parseHan('abc') !== null) throw new Error('parseHan sai');
+  // DM riêng + fallback ephemeral khi khóa DM
+  const mockIx = (dmOk) => ({ deferred: true, replied: false, ephemeral: true, sent: [], edits: [],
+    user: { id: 'u', send: async (m) => { if (!dmOk) throw new Error('DM locked'); mockIx.lastDm = m; } },
+    editReply: async function (m) { this.edits.push(m); return m; },
+    followUp: async function (m) { this.sent.push(m); return m; } });
+  let ix = mockIx(true); await gc.deliver(ix, 'CHUNG1', 'OB', false);
+  if (!JSON.stringify(mockIx.lastDm).includes('CHUNG1') || JSON.stringify(ix.edits).includes('CHUNG1'))
+    throw new Error('DM thành công thì mã chỉ trong DM, không lộ ở kênh');
+  ix = mockIx(false); await gc.deliver(ix, 'CHUNG1', 'OB', false);
+  if (!JSON.stringify(ix.edits).includes('CHUNG1')) throw new Error('khóa DM phải hiện mã ephemeral fallback');
+  ok('code chung vô hạn (1 lần/người, hạn/giới hạn/role/tắt, không lẫn kho riêng, DM+fallback)');
+  fs.rmSync(ccDir, { recursive: true, force: true });
+
   console.log('\nTẤT CẢ ' + pass + ' MỤC KIỂM TRA ĐỀU QUA');
 })().catch((e) => { console.error(e); process.exit(1); });
