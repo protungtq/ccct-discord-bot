@@ -1,0 +1,37 @@
+Điêu Thuyền 0.1.15 — sửa "Ứng dụng không phản hồi" / lỗi 10062 (27/12/2026)
+
+Triệu chứng (log bố gửi): bot đăng nhập thành công, chào mem mới và
+tick ✅ phong Quân sĩ chạy bình thường, nhưng bấm /diemdanh thì Discord
+báo "Ứng dụng không phản hồi", log có:
+  [bot] Lỗi xử lý interaction: DiscordAPIError[10062]: Unknown interaction
+
+Nguyên nhân: Discord chỉ cho bot 3 giây để xác nhận (ack) mỗi lệnh/nút.
+Bản cũ xử lý xong mới reply; reply đầu tiên tới nơi quá hạn nên Discord
+đã hủy interaction (10062). Bot online không liên quan — đây là lỗi
+thời điểm ack, không phải token.
+
+Bản 0.1.15 sửa:
+  - deferReply NGAY khi lệnh/nút tới, trước mọi xử lý, cho mọi lệnh
+    slash và nút ticket/giftcode (không riêng /diemdanh).
+  - Mọi câu trả lời đi qua respond(): editReply khi khớp độ hiển thị,
+    followUp + xóa tin chờ khi payload riêng tư/công khai khác trạng
+    thái defer — mã giftcode vẫn chỉ hiện riêng cho người nhận.
+  - Chống double-ack: /sao-luu bỏ defer riêng, đã ack thì không ack lại.
+  - Interaction đã hết hạn sẵn (10062 ngay lúc defer) thì bỏ qua,
+    không reply chồng sinh thêm lỗi trong log.
+  - Lệnh/nút cũ không còn handler: báo riêng "không còn dùng được"
+    thay vì im lặng.
+
+Lưu ý: Botkeep đang chạy 0.1.13, Sync lần này lên thẳng 0.1.15
+(gồm cả 0.1.14: tự hạ intent khi thiếu quyền + quét tick mỗi 60 giây).
+
+Bố làm theo thứ tự:
+  1) Botkeep: Sync từ GitHub chọn MERGE (tuyệt đối không Replace,
+     Replace sẽ mất data/db.json) -> Restart.
+  2) Xem log: dòng đầu phải là ccct-discord-bot@0.1.15, rồi
+     [bot] Đăng nhập thành công + các dòng [verify] kênh nội quy/role.
+  3) Test trong Discord: /diemdanh (thành công hiện công khai,
+     bấm lại cùng ngày báo riêng), /trogiup, nút Nhận giftcode
+     (mã hiện riêng), nút Mở ticket.
+  4) Nếu vẫn "Ứng dụng không phản hồi": chụp log Botkeep đúng phút
+     test gửi lại — còn dòng 10062 hay lỗi khác sẽ biết kẹt ở đâu.

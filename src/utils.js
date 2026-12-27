@@ -45,4 +45,28 @@ function findModChannel(guild) {
   }
   return guild.channels.cache.find((c) => c.isTextBased() && c.name === 'mod-chat') || null;
 }
-module.exports = { todayVN, dateVN, levelFromXp, xpForNextLevel, isAdmin, embed, modLog, findModChannel };
+
+// Trả lời interaction an toàn sau khi đã deferReply ở interactionCreate.
+// - Chưa ack: reply như cũ.
+// - Đã defer, chưa reply: editReply (bỏ cờ ephemeral vì editReply không nhận).
+// - Payload muốn ephemeral/công khai khác với trạng thái defer: followUp đúng
+//   độ hiển thị rồi xóa tin defer, tránh lộ nội dung riêng (giftcode) ra kênh.
+// - Đã reply rồi: followUp, tuyệt đối không ack lần hai.
+async function respond(interaction, payload) {
+  const data = typeof payload === 'string' ? { content: payload } : { ...payload };
+  const wantEphemeral = Boolean(data.ephemeral);
+  if (interaction.deferred && !interaction.replied) {
+    const deferredEphemeral = Boolean(interaction.ephemeral);
+    if (wantEphemeral !== deferredEphemeral) {
+      const sent = await interaction.followUp(data);
+      await interaction.deleteReply().catch(() => {});
+      return sent;
+    }
+    delete data.ephemeral;
+    return interaction.editReply(data);
+  }
+  if (interaction.replied || interaction.deferred) return interaction.followUp(data);
+  return interaction.reply(data);
+}
+
+module.exports = { todayVN, dateVN, levelFromXp, xpForNextLevel, isAdmin, embed, modLog, findModChannel, respond };

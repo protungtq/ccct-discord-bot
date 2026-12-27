@@ -1,9 +1,10 @@
 'use strict';
 const { SlashCommandBuilder } = require('discord.js');
 const db = require('../database');
-const { embed, levelFromXp, xpForNextLevel } = require('../utils');
+const { embed, levelFromXp, xpForNextLevel, respond } = require('../utils');
 
 module.exports = {
+  deferEphemeral: false,
   data: new SlashCommandBuilder()
     .setName('rank')
     .setDescription('Xem thẻ cấp bậc: XP, level, chuỗi điểm danh, lượt mời')
@@ -12,7 +13,7 @@ module.exports = {
     const target = interaction.options.getUser('thanhvien') || interaction.user;
     const rec = db.data.users[target.id];
     if (!rec) {
-      return interaction.reply({ content: target.username + ' chưa có dữ liệu. Hãy chat hoặc /diemdanh trước nhé!', ephemeral: true });
+      return respond(interaction, { content: target.username + ' chưa có dữ liệu. Hãy chat hoặc /diemdanh trước nhé!', ephemeral: true });
     }
     const lv = levelFromXp(rec.xp);
     const next = xpForNextLevel(rec.xp);
@@ -24,6 +25,6 @@ module.exports = {
         { name: 'Chuỗi điểm danh', value: rec.checkin.streak + ' ngày (tổng ' + rec.checkin.total + ')', inline: true },
         { name: 'Đã mời được', value: rec.invites + ' người', inline: true }
       );
-    return interaction.reply({ embeds: [e] });
+    return respond(interaction, { embeds: [e] });
   },
 };

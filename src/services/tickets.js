@@ -8,7 +8,7 @@ const {
 } = require('discord.js');
 const db = require('../database');
 const config = require('../config');
-const { embed, modLog } = require('../utils');
+const { embed, modLog, respond } = require('../utils');
 
 function staffOverwrites(guild) {
   const list = [];
@@ -29,7 +29,7 @@ async function openTicket(interaction) {
     ([, t]) => t.userId === interaction.user.id
   );
   if (existing) {
-    return interaction.reply({
+    return respond(interaction, {
       content: 'Bạn đang có ticket mở: <#' + existing[0] + '>',
       ephemeral: true,
     });
@@ -83,7 +83,7 @@ async function openTicket(interaction) {
     components: [row],
   });
   modLog(guild, 'Ticket mới: ' + channel.toString() + ' bởi <@' + interaction.user.id + '>');
-  return interaction.reply({
+  return respond(interaction, {
     content: 'Đã tạo ticket: ' + channel.toString(),
     ephemeral: true,
   });
@@ -92,7 +92,7 @@ async function openTicket(interaction) {
 async function closeTicket(interaction) {
   const info = db.data.tickets[interaction.channelId];
   if (!info) {
-    return interaction.reply({ content: 'Đây không phải kênh ticket.', ephemeral: true });
+    return respond(interaction, { content: 'Đây không phải kênh ticket.', ephemeral: true });
   }
   delete db.data.tickets[interaction.channelId];
   db.save();
@@ -100,7 +100,7 @@ async function closeTicket(interaction) {
     interaction.guild,
     'Ticket ' + interaction.channel.name + ' đã đóng bởi ' + interaction.user.tag
   );
-  await interaction.reply('Ticket sẽ đóng sau 5 giây. Cảm ơn bạn!');
+  await respond(interaction, 'Ticket sẽ đóng sau 5 giây. Cảm ơn bạn!');
   setTimeout(() => interaction.channel.delete().catch(() => {}), 5000);
 }
 

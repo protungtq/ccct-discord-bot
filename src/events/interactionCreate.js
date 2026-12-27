@@ -2,7 +2,28 @@
 const { Events } = require('discord.js');
 const tickets = require('../services/tickets');
 const giftcodeService = require('../services/giftcode');
-const { embed } = require('../utils');
+const { embed, respond } = require('../utils');
+
+// Discord chỉ cho bot 3 giây để ack interaction; quá hạn là lỗi
+// 10062 Unknown interaction và người dùng thấy "Ứng dụng không phản hồi"
+// (log 27/12: bot online, welcome/tick chạy, riêng /diemdanh reply 404).
+// Vì vậy deferReply NGAY khi interaction tới, trước mọi xử lý/db/gửi kênh,
+// rồi mọi câu trả lời đi qua respond() -> editReply/followUp.
+async function deferFirst(interaction, ephemeral) {
+  if (interaction.deferred || interaction.replied) return true; // đã ack, không ack lại
+  try {
+    await interaction.deferReply(ephemeral ? { ephemeral: true } : {});
+    return true;
+  } catch (err) {
+    if (err && err.code === 10062) {
+      // Interaction đã hết hạn trước khi tới bot: không reply nữa,
+      // reply tiếp chỉ sinh thêm một lỗi 10062 trong log.
+      console.error('[bot] Interaction đã hết hạn (10062), bỏ qua:', interaction.commandName || interaction.customId || '');
+      return false;
+    }
+    throw err;
+  }
+}
 
 module.exports = {
   name: Events.InteractionCreate,
@@ -10,11 +31,21 @@ module.exports = {
     try {
       if (interaction.isChatInputCommand()) {
         const cmd = client.commands.get(interaction.commandName);
-        if (!cmd) return;
+        // deferEphemeral do từng lệnh khai: lệnh chứa nội dung riêng
+        // (giftcode, sao lưu...) defer ephemeral để không lộ ra kênh.
+        if (!(await deferFirst(interaction, !cmd || cmd.deferEphemeral))) return;
+        if (!cmd) {
+          return respond(interaction, {
+            content: 'Lệnh này không còn dùng được nữa, thử lại sau nhé.',
+            ephemeral: true,
+          });
+        }
         await cmd.execute(interaction, client);
         return;
       }
       if (interaction.isButton()) {
+        // ticket_close trả lời công khai trong kênh ticket, còn lại riêng tư.
+        if (!(await deferFirst(interaction, interaction.customId !== 'ticket_close'))) return;
         if (interaction.customId === 'ticket_open') return tickets.openTicket(interaction);
         if (interaction.customId === 'ticket_close') return tickets.closeTicket(interaction);
         if (interaction.customId === 'gc_claim' || interaction.customId.startsWith('gc_claim:')) {
@@ -23,7 +54,7 @@ module.exports = {
           const res = giftcodeService.claim(interaction.user.id, campaign, memberRoleIds);
           if (res.ok) {
             // Gửi code qua tin nhắn riêng (ephemeral), không lộ ra kênh công cộng
-            return interaction.reply({
+            return respond(interaction, {
               embeds: [
                 embed('Giftcode của bạn', 'Mã của bạn: **' + res.code + '**\nGiữ kín mã này nhé!', 0x57f287),
               ],
@@ -37,14 +68,22 @@ module.exports = {
               : res.reason === 'thieu-role'
                 ? 'Chiến dịch ' + campaign + ' chỉ dành cho role: ' + gate.map((r) => r.name).join(', ') + '. Bạn chưa có role này nên chưa nhận được.'
                 : 'Đã phát hết giftcode đợt này. Chờ đợi đợt tiếp theo nhé!';
-          return interaction.reply({ content: msg, ephemeral: true });
+          return respond(interaction, { content: msg, ephemeral: true });
         }
+        return respond(interaction, {
+          content: 'Nút này không còn dùng được nữa, thử lại sau nhé.',
+          ephemeral: true,
+        });
       }
     } catch (err) {
+      if (err && err.code === 10062) {
+        console.error('[bot] Interaction đã hết hạn (10062) khi xử lý:', interaction.commandName || interaction.customId || '');
+        return;
+      }
       console.error('[bot] Lỗi xử lý interaction:', err);
-      const payload = { content: 'Có lỗi xảy ra, thử lại sau nhé.', ephemeral: true };
-      if (interaction.replied || interaction.deferred) interaction.followUp(payload).catch(() => {});
-      else interaction.reply(payload).catch(() => {});
+      // respond() tự chọn editReply/followUp/reply theo trạng thái ack,
+      // không double-ack. Lỗi ở bước báo lỗi thì nuốt để không sập handler.
+      await respond(interaction, { content: 'Có lỗi xảy ra, thử lại sau nhé.', ephemeral: true }).catch(() => {});
     }
   },
 };

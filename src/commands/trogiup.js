@@ -1,8 +1,9 @@
 'use strict';
 const { SlashCommandBuilder } = require('discord.js');
-const { embed } = require('../utils');
+const { embed, respond } = require('../utils');
 
 module.exports = {
+  deferEphemeral: true,
   data: new SlashCommandBuilder().setName('trogiup').setDescription('Danh sách lệnh của bot'),
   async execute(interaction) {
     const e = embed('Lệnh của bot CCCT', null, 0x5865f2).addFields(
@@ -13,6 +14,6 @@ module.exports = {
       { name: 'Ticket', value: 'Nhấn nút Mở ticket ở kênh hỗ trợ để liên hệ BQT / hợp tác' },
       { name: 'Game đoán số', value: 'Khi Admin mở ván, chat con số để đoán - trúng nhận 100 XP' }
     );
-    return interaction.reply({ embeds: [e], ephemeral: true });
+    return respond(interaction, { embeds: [e], ephemeral: true });
   },
 };

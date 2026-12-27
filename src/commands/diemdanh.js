@@ -2,9 +2,10 @@
 const { SlashCommandBuilder } = require('discord.js');
 const db = require('../database');
 const config = require('../config');
-const { todayVN, dateVN, embed } = require('../utils');
+const { todayVN, dateVN, embed, respond } = require('../utils');
 
 module.exports = {
+  deferEphemeral: false,
   data: new SlashCommandBuilder()
     .setName('diemdanh')
     .setDescription('Điểm danh hàng ngày, giữ chuỗi để nhận thêm XP'),
@@ -12,7 +13,7 @@ module.exports = {
     const rec = db.user(interaction.user.id);
     const today = todayVN();
     if (rec.checkin.lastDate === today) {
-      return interaction.reply({
+      return respond(interaction, {
         embeds: [
           embed(
             'Đã điểm danh hôm nay rồi',
@@ -30,7 +31,7 @@ module.exports = {
     const bonus = Math.min(rec.checkin.streak * 5, 50);
     rec.xp += config.checkinXp + bonus;
     db.save();
-    return interaction.reply({
+    return respond(interaction, {
       embeds: [
         embed(
           'Điểm danh thành công!',

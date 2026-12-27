@@ -1,9 +1,10 @@
 'use strict';
 const { SlashCommandBuilder } = require('discord.js');
 const db = require('../database');
-const { embed, isAdmin, todayVN } = require('../utils');
+const { embed, isAdmin, todayVN, respond } = require('../utils');
 
 module.exports = {
+  deferEphemeral: false,
   data: new SlashCommandBuilder()
     .setName('quay')
     .setDescription('(Admin) Quay random chọn người trúng thưởng')
@@ -21,7 +22,7 @@ module.exports = {
     ),
   async execute(interaction) {
     if (!isAdmin(interaction.member)) {
-      return interaction.reply({ content: 'Lệnh này chỉ dành cho Admin/Mod.', ephemeral: true });
+      return respond(interaction, { content: 'Lệnh này chỉ dành cho Admin/Mod.', ephemeral: true });
     }
     const source = interaction.options.getString('nguon') || 'diemdanh';
     const count = interaction.options.getInteger('songuoi') || 1;
@@ -30,7 +31,7 @@ module.exports = {
       .filter(([, u]) => (source === 'diemdanh' ? u.checkin.lastDate === today : true))
       .map(([id]) => id);
     if (!pool.length) {
-      return interaction.reply({ content: 'Không có ai trong tập quay này.', ephemeral: true });
+      return respond(interaction, { content: 'Không có ai trong tập quay này.', ephemeral: true });
     }
     // Trộn Fisher-Yates rồi cắt
     for (let i = pool.length - 1; i > 0; i--) {
@@ -38,7 +39,7 @@ module.exports = {
       [pool[i], pool[j]] = [pool[j], pool[i]];
     }
     const winners = pool.slice(0, Math.min(count, pool.length));
-    return interaction.reply({
+    return respond(interaction, {
       embeds: [
         embed(
           'Kết quả quay thưởng',

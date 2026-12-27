@@ -1,9 +1,10 @@
 'use strict';
 const { SlashCommandBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
 const service = require('../services/giftcode');
-const { embed, isAdmin } = require('../utils');
+const { embed, isAdmin, respond } = require('../utils');
 
 module.exports = {
+  deferEphemeral: true,
   data: new SlashCommandBuilder()
     .setName('giftcode')
     .setDescription('Giftcode cộng đồng')
@@ -57,12 +58,12 @@ module.exports = {
     if (sub === 'nhan') {
       const res = service.claim(interaction.user.id, campaign, memberRoleIds);
       if (res.ok) {
-        return interaction.reply({
+        return respond(interaction, {
           embeds: [embed('Giftcode của bạn', 'Mã: **' + res.code + '** (chiến dịch ' + campaign + ')\nGiữ kín mã này nhé!', 0x57f287)],
           ephemeral: true,
         });
       }
-      return interaction.reply({
+      return respond(interaction, {
         content:
           res.reason === 'da-nhan'
             ? 'Bạn đã nhận rồi: **' + res.code + '**'
@@ -74,19 +75,19 @@ module.exports = {
     }
 
     if (sub === 'conlai') {
-      return interaction.reply({
+      return respond(interaction, {
         content: 'Giftcode chiến dịch **' + campaign + '** còn lại: **' + service.remaining(campaign) + '** mã.' + gateText(),
         ephemeral: !isAdmin(interaction.member),
       });
     }
 
     if (!isAdmin(interaction.member)) {
-      return interaction.reply({ content: 'Lệnh này chỉ dành cho Admin/Mod.', ephemeral: true });
+      return respond(interaction, { content: 'Lệnh này chỉ dành cho Admin/Mod.', ephemeral: true });
     }
     if (sub === 'them') {
       const codes = interaction.options.getString('codes').split(/[\s,]+/);
       const added = service.addCodes(codes, campaign);
-      return interaction.reply({
+      return respond(interaction, {
         content: 'Đã nạp **' + added + '** mã vào chiến dịch ' + campaign + '. Kho hiện còn: ' + service.remaining(campaign) + ' mã.',
         ephemeral: true,
       });
@@ -102,21 +103,21 @@ module.exports = {
         ],
         components: [row],
       });
-      return interaction.reply({ content: 'Đã đăng panel giftcode.', ephemeral: true });
+      return respond(interaction, { content: 'Đã đăng panel giftcode.', ephemeral: true });
     }
     if (sub === 'khoa') {
       const roles = ['role', 'role2', 'role3']
         .map((n) => interaction.options.getRole(n))
         .filter(Boolean);
       const gate = service.setGate(campaign, roles);
-      return interaction.reply({
+      return respond(interaction, {
         content: 'Đã khóa chiến dịch **' + campaign + '**: chỉ role ' + gate.map((r) => r.name).join(', ') + ' mới nhận được. Kho hiện còn: ' + service.remaining(campaign) + ' mã.',
         ephemeral: true,
       });
     }
     if (sub === 'mokhoa') {
       service.clearGate(campaign);
-      return interaction.reply({
+      return respond(interaction, {
         content: 'Đã mở khóa chiến dịch **' + campaign + '**: mọi người đều nhận được. Kho hiện còn: ' + service.remaining(campaign) + ' mã.',
         ephemeral: true,
       });
