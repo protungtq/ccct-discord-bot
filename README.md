@@ -17,6 +17,7 @@ Bot discord.js nhiều chức năng cho cộng đồng CCCT, viết dạng modul
 | Thông báo | Admin `/thongbao` — đăng embed thông báo |
 | Welcome | Chào member mới qua DM riêng; DM bị khóa thì tự tạo kênh riêng chỉ member đó + admin thấy (tự xóa khi lên Quân sĩ), nhật ký im lặng kênh admin, không đăng chat chung |
 | Chống spam/lọc link | >5 tin/5 giây → timeout 60s + ghi mod-log; lọc link bật trong `.env` (`LINK_FILTER=on`) |
+| Trả lời riêng tư | `/diemdanh`, `/rank`, `/top`, `/moiban`, `/giftcode`, `/trogiup` và lệnh admin trả lời ephemeral (chỉ người gõ thấy), không spam chat chung; giveaway + thông báo trúng thưởng, mở ván đoán số, quay thưởng giữ công khai; ticket/giftcode DM giữ nguyên |
 | Xóa sạch chat 1 mem | Admin `/xoachat thanhvien:@user` — quét toàn server (hoặc 1 kênh qua tùy chọn `kenh`), hiện số tin/kênh rồi bấm nút xác nhận mới xóa; mặc định giữ tin ghim (`giughim`), tin <14 ngày xóa hàng loạt, tin cũ xóa từng tin; ghi nhật ký #mod-chat riêng tư |
 
 Quyền Admin của bot = có quyền Administrator của Discord **hoặc** có role tên `Admin` / `Mod` (đổi được trong `.env`).

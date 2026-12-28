@@ -6,7 +6,7 @@ module.exports = {
   deferEphemeral: true,
   data: new SlashCommandBuilder().setName('trogiup').setDescription('Danh sách lệnh của bot'),
   async execute(interaction) {
-    const e = embed('Lệnh của bot CCCT', null, 0x5865f2).addFields(
+    const e = embed('Lệnh của bot CCCT', 'Bot trả lời riêng tư (chỉ bạn thấy) để không spam chat chung; giveaway/thông báo sự kiện vẫn đăng công khai ở kênh chỉ định.', 0x5865f2).addFields(
       { name: '/diemdanh', value: 'Điểm danh mỗi ngày, giữ chuỗi nhận XP' },
       { name: '/rank', value: 'Xem level, XP, chuỗi điểm danh, lượt mời của bạn' },
       { name: '/top', value: 'Bảng xếp hạng XP / mời bạn / điểm danh' },

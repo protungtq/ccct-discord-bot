@@ -1,4 +1,4 @@
-Điêu Thuyền 0.1.19 — Lệnh /xoachat xóa sạch chat của 1 thành viên
+Điêu Thuyền 0.1.19 — Lệnh /xoachat + trả lời riêng tư không spam chat chung
 
 - Admin/Mod dùng: /xoachat thanhvien:@user
   - Bỏ trống kenh = quét toàn server (mọi kênh text/thread bot xem được, gồm thread lưu trữ).
@@ -11,3 +11,10 @@
 - Bot cần quyền Quản lý tin nhắn (Manage Messages) ở các kênh muốn dọn.
 
 Botkeep: Sync Merge (không Replace, tránh mất data/db.json) -> Restart, log hiện 0.1.19 và đăng ký thêm lệnh /xoachat.
+
+Trả lời riêng tư (ephemeral, chỉ người gõ thấy):
+- /diemdanh, /rank, /top, /moiban, /giftcode, /trogiup và các lệnh admin
+  (/xoachat, /sao-luu, /thongbao, /ticket panel, giveaway quản trị) trả lời riêng.
+- Giveaway đăng công khai ở kênh chỉ định + thông báo trúng thưởng giữ công khai;
+  mở ván đoán số / kết quả quay thưởng giữ công khai; ticket và giftcode DM giữ nguyên.
+- Defer ephemeral đúng ngay từ đầu, không còn lệch hiển thị kiểu 0.1.15.

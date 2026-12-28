@@ -89,7 +89,7 @@ module.exports = {
           (info.remaining === Infinity ? 'vô hạn' : info.remaining) + '**' +
           (!info.active ? ' (đã tắt)' : info.expired ? ' (đã hết hạn)' : '') + '.' + gateText()
         : 'Giftcode chiến dịch **' + campaign + '** còn lại: **' + service.remaining(campaign) + '** mã.' + gateText();
-      return respond(interaction, { content: text, ephemeral: !isAdmin(interaction.member) });
+      return respond(interaction, { content: text, ephemeral: true });
     }
 
     if (!isAdmin(interaction.member)) {

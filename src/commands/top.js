@@ -10,7 +10,7 @@ const TYPES = {
 };
 
 module.exports = {
-  deferEphemeral: false,
+  deferEphemeral: true, // 0.1.19: trả lời riêng tư
   data: new SlashCommandBuilder()
     .setName('top')
     .setDescription('Bảng xếp hạng cộng đồng')
@@ -41,6 +41,7 @@ module.exports = {
     );
     return respond(interaction, {
       embeds: [embed('Bảng xếp hạng: ' + type.label, lines.join('\n'), 0xf59e0b)],
+      ephemeral: true,
     });
   },
 };

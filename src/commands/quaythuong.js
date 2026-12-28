@@ -4,7 +4,14 @@ const db = require('../database');
 const { embed, isAdmin, todayVN, respond } = require('../utils');
 
 module.exports = {
-  deferEphemeral: false,
+  // Kết quả quay thưởng công khai như giveaway; lỗi quyền/tập rỗng riêng tư.
+  deferEphemeral(interaction) {
+    if (!isAdmin(interaction.member)) return true;
+    const source = interaction.options.getString('nguon') || 'diemdanh';
+    const today = todayVN();
+    return !Object.values(db.data.users)
+      .some((u) => (source === 'diemdanh' ? u.checkin.lastDate === today : true));
+  },
   data: new SlashCommandBuilder()
     .setName('quay')
     .setDescription('(Admin) Quay random chọn người trúng thưởng')

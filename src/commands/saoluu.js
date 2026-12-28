@@ -20,7 +20,7 @@ module.exports = {
     } catch (e) {}
     db.backup();
     if (!fs.existsSync(db.file)) {
-      return respond(interaction, 'Chưa có file dữ liệu để sao lưu.');
+      return respond(interaction, { content: 'Chưa có file dữ liệu để sao lưu.', ephemeral: true });
     }
     const file = new AttachmentBuilder(db.file, { name: 'db-' + todayVN() + '.json' });
     const modCh = interaction.guild ? findModChannel(interaction.guild) : null;
@@ -34,14 +34,16 @@ module.exports = {
           '). File này chứa cả mã giftcode chưa phát — chỉ để trong #mod-chat, đừng chuyển ra kênh công khai.',
         files: [file],
       });
-      return respond(interaction, 
-        'Đã gửi bản sao lưu ngày ' + todayVN() + ' vào #mod-chat. Tải file đính kèm trong đó về máy để cất giữ.'
-      );
+      return respond(interaction, {
+        content: 'Đã gửi bản sao lưu ngày ' + todayVN() + ' vào #mod-chat. Tải file đính kèm trong đó về máy để cất giữ.',
+        ephemeral: true,
+      });
     }
     // Không tìm thấy #mod-chat: gửi thẳng file cho admin qua tin ephemeral
     await respond(interaction, {
       content: 'Không tìm thấy kênh #mod-chat nên gửi thẳng file tại đây (ngày ' + todayVN() + '):',
       files: [file],
+      ephemeral: true,
     });
   },
 };

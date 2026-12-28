@@ -4,7 +4,13 @@ const db = require('../database');
 const { embed, isAdmin, respond } = require('../utils');
 
 module.exports = {
-  deferEphemeral: false,
+  // Thông báo mở/hủy ván là công khai (sự kiện kênh); lỗi quyền/không có ván
+  // là riêng tư. Chọn defer đúng ngay từ đầu, tránh lệch hiển thị.
+  deferEphemeral(interaction) {
+    if (!isAdmin(interaction.member)) return true;
+    return interaction.options.getSubcommand() === 'ketthuc' &&
+      !db.data.games[interaction.channelId];
+  },
   data: new SlashCommandBuilder()
     .setName('doanso')
     .setDescription('Mini game đoán số bí mật (Admin)')

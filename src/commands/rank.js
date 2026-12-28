@@ -4,7 +4,7 @@ const db = require('../database');
 const { embed, levelFromXp, xpForNextLevel, respond } = require('../utils');
 
 module.exports = {
-  deferEphemeral: false,
+  deferEphemeral: true, // 0.1.19: trả lời riêng tư
   data: new SlashCommandBuilder()
     .setName('rank')
     .setDescription('Xem thẻ cấp bậc: XP, level, chuỗi điểm danh, lượt mời')
@@ -25,6 +25,6 @@ module.exports = {
         { name: 'Chuỗi điểm danh', value: rec.checkin.streak + ' ngày (tổng ' + rec.checkin.total + ')', inline: true },
         { name: 'Đã mời được', value: rec.invites + ' người', inline: true }
       );
-    return respond(interaction, { embeds: [e] });
+    return respond(interaction, { embeds: [e], ephemeral: true });
   },
 };

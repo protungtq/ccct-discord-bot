@@ -304,26 +304,22 @@ ok('sao lưu tự động (đúng giờ + chống gửi trùng)');
   if (kinds(it) !== 'deferReply,editReply' || !it.ephemeral)
     throw new Error('nút lạ phải defer ephemeral + editReply: ' + kinds(it));
   // /diemdanh thật trên db tạm, đi qua interactionCreate như Discord thật:
-  // lần 1 defer công khai -> editReply; lần 2 cùng ngày deferEphemeral()
-  // phải chọn ephemeral ngay từ đầu -> editReply riêng, TUYỆT ĐỐI không
+  // 0.1.19: cả 2 lần đều defer ephemeral ngay từ đầu -> editReply riêng,
+  // TUYỆT ĐỐI không
   // followUp/deleteReply (đường làm tin biến mất ở 0.1.15), XP cộng 1 lần.
   const ddDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ccct-dd-'));
   db.file = path.join(ddDir, 'db.json');
   db.data = { users: {}, giftcodes: [], claims: {}, games: {}, tickets: {}, giftcodeRoles: {} };
   const diemdanh = require('../src/commands/diemdanh');
-  if (typeof diemdanh.deferEphemeral !== 'function')
-    throw new Error('/diemdanh phải khai deferEphemeral dạng hàm chọn theo trạng thái');
+  if (diemdanh.deferEphemeral !== true)
+    throw new Error('/diemdanh phải deferEphemeral=true (trả lời riêng tư 0.1.19)');
   const ddClient = { commands: new Map([['diemdanh', diemdanh]]) };
   it = fakeInteraction({});
-  if (diemdanh.deferEphemeral(it) !== false)
-    throw new Error('chưa điểm danh hôm nay phải defer công khai');
   await interactionCreate.execute(it, ddClient);
   const xp1 = db.data.users['u-diemdanh'].xp;
-  if (kinds(it) !== 'deferReply,editReply' || it.ephemeral || !(xp1 > 0))
+  if (kinds(it) !== 'deferReply,editReply' || !it.ephemeral || !(xp1 > 0))
     throw new Error('/diemdanh lần 1 sai: ' + kinds(it) + ' ephemeral=' + it.ephemeral);
   it = fakeInteraction({});
-  if (diemdanh.deferEphemeral(it) !== true)
-    throw new Error('đã điểm danh hôm nay phải defer ephemeral ngay từ đầu');
   await interactionCreate.execute(it, ddClient);
   if (kinds(it) !== 'deferReply,editReply' || !it.ephemeral ||
       !(it.calls[0][1].flags & 64) || db.data.users['u-diemdanh'].xp !== xp1)
@@ -557,6 +553,27 @@ ok('sao lưu tự động (đúng giờ + chống gửi trùng)');
   if (deletedIds.sort().join(',') !== 'm1,m4') throw new Error('xoachat: xóa sai tập tin: ' + deletedIds.join(','));
   if (xc._pending.has(job.id)) throw new Error('xoachat: job phải bị gỡ sau xác nhận');
   ok('/xoachat (lọc đúng người, giữ ghim/hệ thống, bulk + xóa lẻ tin cũ, xác nhận 2 bước)');
+
+
+  // 0.1.19: lệnh cá nhân/admin trả lời riêng tư, defer ephemeral ngay từ đầu
+  const privCmds = ['diemdanh', 'rank', 'top', 'moiban', 'giftcode', 'trogiup',
+    'xoachat', 'giveaway', 'ticket', 'thongbao', 'saoluu'];
+  for (const name of privCmds) {
+    const cmd = require('../src/commands/' + name + '.js');
+    if (cmd.deferEphemeral !== true) throw new Error(name + ' phải deferEphemeral=true');
+  }
+  const doanso = require('../src/commands/doanso.js');
+  const adminMember = { permissions: { has: () => true }, roles: { cache: new Map() } };
+  const mkIx = (sub) => ({ member: adminMember, channelId: 'c-test',
+    options: { getSubcommand: () => sub, getString: () => null } });
+  if (doanso.deferEphemeral(mkIx('batdau')) !== false) throw new Error('doanso batdau: thông báo ván công khai');
+  if (doanso.deferEphemeral(mkIx('ketthuc')) !== true) throw new Error('doanso ketthuc không có ván: riêng tư');
+  if (doanso.deferEphemeral({ member: null, channelId: 'c', options: { getSubcommand: () => 'batdau' } }) !== true)
+    throw new Error('doanso không phải admin: riêng tư');
+  const quay = require('../src/commands/quaythuong.js');
+  if (quay.deferEphemeral({ member: null, options: { getString: () => null } }) !== true)
+    throw new Error('quay không phải admin: riêng tư');
+  ok('trả lời riêng tư 0.1.19 (defer ephemeral đúng từ đầu, giveaway/quay/doanso giữ công khai)');
 
   console.log('\nTẤT CẢ ' + pass + ' MỤC KIỂM TRA ĐỀU QUA');
 })().catch((e) => { console.error(e); process.exit(1); });
