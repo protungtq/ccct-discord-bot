@@ -1,6 +1,6 @@
 {
   "name": "ccct-discord-bot",
-  "version": "0.1.23",
+  "version": "0.1.24",
   "description": "Bot Discord đa chức năng cho cộng đồng CCCT: điểm danh, mời bạn/tracklog invite, XP/level, giftcode, giveaway, ticket, mini event",
   "main": "src/index.js",
   "scripts": {

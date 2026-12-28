@@ -78,6 +78,27 @@ function isCorrectGuess(guess, answer) {
   return g === a || g.replace(/ /g, '') === a.replace(/ /g, '');
 }
 
+// Tin nhắn có CHỨA đúng tên tướng trong câu không (0.1.24): VD đáp án
+// "Phan Chương", mem chat "Phan Chương thì sao" hay "phan chuong dung
+// khong?" vẫn tính đoán đúng. So theo TỪ nguyên vẹn liên tiếp sau chuẩn
+// hóa (hoa/thường, có dấu/không dấu) nên ranh giới từ rõ ràng: sai chính
+// tả, dính thêm chữ ("Phan Chuongg", "xphan chuong") đều không tính.
+// Dấu câu quanh tên ("Phan Chương?", "(Phan Chương)") được bỏ khi tách từ.
+// Viết dính cả tên trong câu ("phanchuong thi sao") cũng tính.
+function containsCorrectGuess(content, answer) {
+  const words = normalizeName(content)
+    .replace(/[^a-z0-9]+/g, ' ')
+    .split(' ')
+    .filter(Boolean);
+  const answerWords = normalizeName(answer).split(' ').filter(Boolean);
+  if (!words.length || !answerWords.length) return false;
+  if (words.includes(answerWords.join(''))) return true;
+  for (let i = 0; i + answerWords.length <= words.length; i++) {
+    if (answerWords.every((w, j) => words[i + j] === w)) return true;
+  }
+  return false;
+}
+
 // Tin nhắn có phải một lượt đoán tên tướng không: 2-4 từ, chỉ chữ cái
 // và khoảng trắng (chat câu dài, link, emoji, số... không tính là đoán).
 function looksLikeGuess(content) {
@@ -114,6 +135,7 @@ module.exports = {
   GENERALS,
   normalizeName,
   isCorrectGuess,
+  containsCorrectGuess,
   looksLikeGuess,
   firstLetter,
   wordCount,

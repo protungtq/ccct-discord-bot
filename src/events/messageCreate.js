@@ -45,18 +45,29 @@ module.exports = {
     }
 
     // --- Mini game đoán tướng Tam Quốc: chat tên tướng trong kênh đang chơi ---
-    if (game && game.type === 'doantuong' && doantuong.looksLikeGuess(message.content)) {
-      const normalized = doantuong.normalizeName(message.content);
-      game.guesses = Array.isArray(game.guesses) ? game.guesses : [];
-      // Đoán trùng tên đã đoán trong ván: bỏ qua lặng lẽ, không tính lượt sai.
-      if (game.guesses.includes(normalized)) return;
-      // Chống spam đoán: mỗi người 1 lượt đoán mỗi 3 giây trong 1 kênh.
-      const cdKey = message.channelId + ':' + message.author.id;
-      const nowGuess = Date.now();
-      if (nowGuess - (guessCooldown.get(cdKey) || 0) < 3000) return;
-      guessCooldown.set(cdKey, nowGuess);
-      game.guesses.push(normalized);
-      if (doantuong.isCorrectGuess(message.content, game.answer)) {
+    // 0.1.24: tên tướng nằm trong câu ("Phan Chương thì sao", "Phan Chương
+    // đúng không?") vẫn tính đoán đúng. Câu dài/link không chứa đáp án thì
+    // bỏ qua như chat thường, chỉ tin dạng tên tướng mới tính lượt đoán sai.
+    if (
+      game &&
+      game.type === 'doantuong' &&
+      (doantuong.containsCorrectGuess(message.content, game.answer) ||
+        doantuong.looksLikeGuess(message.content))
+    ) {
+      const correct = doantuong.containsCorrectGuess(message.content, game.answer);
+      if (!correct) {
+        const normalized = doantuong.normalizeName(message.content);
+        game.guesses = Array.isArray(game.guesses) ? game.guesses : [];
+        // Đoán trùng tên đã đoán trong ván: bỏ qua lặng lẽ, không tính lượt sai.
+        if (game.guesses.includes(normalized)) return;
+        // Chống spam đoán: mỗi người 1 lượt đoán mỗi 3 giây trong 1 kênh.
+        const cdKey = message.channelId + ':' + message.author.id;
+        const nowGuess = Date.now();
+        if (nowGuess - (guessCooldown.get(cdKey) || 0) < 3000) return;
+        guessCooldown.set(cdKey, nowGuess);
+        game.guesses.push(normalized);
+      }
+      if (correct) {
         const answer = game.answer;
         const rec = db.user(message.author.id);
         rec.xp += 100;

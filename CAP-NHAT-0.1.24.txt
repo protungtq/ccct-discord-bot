@@ -1,0 +1,6 @@
+Điêu Thuyền 0.1.24 — đoán tướng tính đúng cả khi tên nằm trong câu (28/12/2026)
+
+- Đáp án Phan Chương: mem chat "Phan Chương thì sao" hoặc "Phan Chương đúng không?" đều tính đoán đúng, tự đóng ván +100 XP.
+- Vẫn chấp nhận hoa/thường, có dấu/không dấu, viết dính; nhưng phải đúng chính tả và ranh giới từ rõ ràng (sai/thiếu/dính thêm chữ không tính).
+- Câu dài/link không chứa đáp án vẫn bỏ qua như chat thường, không tính lượt đoán sai.
+- Bố: Botkeep Sync Merge (không Replace) -> Restart, log hiện 0.1.24.

@@ -735,6 +735,18 @@ ok('sao lưu tự động (đúng giờ + chống gửi trùng)');
   if (dt.isCorrectGuess('Gia Cat Luon', 'Gia Cát Lượng')) throw new Error('thieu chu phai sai');
   if (dt.looksLikeGuess('anh em oi hom nay vui qua')) throw new Error('cau dai khong phai luot doan');
   if (dt.looksLikeGuess('https://example.com')) throw new Error('link khong phai luot doan');
+  // 0.1.24: tên tướng nằm trong câu vẫn tính đúng, ranh giới từ rõ ràng
+  if (!dt.containsCorrectGuess('Phan Chương thì sao', 'Phan Chương')) throw new Error('ten trong cau phai dung');
+  if (!dt.containsCorrectGuess('Phan Chương đúng không?', 'Phan Chương')) throw new Error('ten + dau hoi phai dung');
+  if (!dt.containsCorrectGuess('phan chuong dung khong', 'Phan Chương')) throw new Error('trong cau khong dau phai dung');
+  if (!dt.containsCorrectGuess('co phai PHAN CHƯƠNG khong anh em', 'Phan Chương')) throw new Error('trong cau hoa phai dung');
+  if (!dt.containsCorrectGuess('(Phan Chương)', 'Phan Chương')) throw new Error('ten trong ngoac phai dung');
+  if (!dt.containsCorrectGuess('phanchuong thi sao', 'Phan Chương')) throw new Error('viet dinh trong cau phai dung');
+  if (dt.containsCorrectGuess('Phan Chuongg thi sao', 'Phan Chương')) throw new Error('sai chinh ta trong cau phai sai');
+  if (dt.containsCorrectGuess('xphan chuong thi sao', 'Phan Chương')) throw new Error('dinh chu truoc ten phai sai');
+  if (dt.containsCorrectGuess('Phan thi Chuong sao', 'Phan Chương')) throw new Error('ten bi chen tu giua phai sai');
+  if (dt.containsCorrectGuess('anh em oi hom nay vui qua', 'Phan Chương')) throw new Error('cau dai khong dap an phai sai');
+  if (dt.containsCorrectGuess('https://example.com/abc', 'Phan Chương')) throw new Error('link khong dap an phai sai');
   const h1 = dt.hintForWrongCount('Gia Cát Lượng', 1);
   const h2 = dt.hintForWrongCount('Gia Cát Lượng', 2);
   const h3 = dt.hintForWrongCount('Gia Cát Lượng', 3);
@@ -770,6 +782,20 @@ ok('sao lưu tự động (đúng giờ + chống gửi trùng)');
   if (!db.data.users.u4 || db.data.users.u4.xp !== 100) throw new Error('doan dung phai +100 XP');
   if (sent.length !== 1 || !JSON.stringify(sent[0]).includes('Gia Cát Lượng')) throw new Error('thang phai cong bo dap an cong khai');
 
+  // 0.1.24: ván Phan Chương — câu dài/link không chứa đáp án bỏ qua,
+  // "Phan Chương đúng không?" tính đúng, đóng ván +100 XP.
+  db.data.games['c-dt'] = { type: 'doantuong', answer: 'Phan Chương', wrongCount: 0, guesses: [], startedBy: 'admin', startedAt: Date.now() };
+  db.save();
+  await msgCreate.execute(mkDtMsg('u5', 'anh em oi van nay kho qua nhi'));
+  await msgCreate.execute(mkDtMsg('u6', 'https://example.com/abc'));
+  if (replies.length !== 3 || !db.data.games['c-dt'] || db.data.games['c-dt'].wrongCount !== 0)
+    throw new Error('cau dai/link khong dap an phai bo qua, khong tinh luot sai');
+  await msgCreate.execute(mkDtMsg('u7', 'Phan Chương đúng không?'));
+  if (db.data.games['c-dt']) throw new Error('ten trong cau dung phai tu dong van');
+  if (!db.data.users.u7 || db.data.users.u7.xp !== 100) throw new Error('ten trong cau dung phai +100 XP');
+  if (sent.length !== 2 || !JSON.stringify(sent[1]).includes('Phan Chương'))
+    throw new Error('thang bang cau phai cong bo dap an cong khai');
+
   const doantuongCmd = require('../src/commands/doantuong.js');
   if (doantuongCmd.deferEphemeral({ member: adminMember, channelId: 'c-trong', options: { getSubcommand: () => 'batdau' } }) !== false)
     throw new Error('doantuong batdau: thong bao van cong khai');
@@ -778,7 +804,7 @@ ok('sao lưu tự động (đúng giờ + chống gửi trùng)');
   if (doantuongCmd.deferEphemeral({ member: null, channelId: 'c', options: { getSubcommand: () => 'batdau' } }) !== true)
     throw new Error('doantuong khong phai admin: rieng tu');
   fs.rmSync(dtDir, { recursive: true, force: true });
-  ok('đoán tướng 0.1.23 (' + dt.GENERALS.length + ' tướng, không dấu/hoa thường/dính chữ, sai chính tả bị loại, gợi ý chữ cái đầu -> số từ -> nhắc lại cả hai, đoán trùng bỏ qua, đúng đóng ván +100 XP)');
+  ok('đoán tướng 0.1.24 (' + dt.GENERALS.length + ' tướng, không dấu/hoa thường/dính chữ, tên trong câu vẫn tính đúng, sai chính tả/dính chữ bị loại, câu dài/link không đáp án bỏ qua, gợi ý chữ cái đầu -> số từ -> nhắc lại cả hai, đoán trùng bỏ qua, đúng đóng ván +100 XP)');
 
   console.log('\nTẤT CẢ ' + pass + ' MỤC KIỂM TRA ĐỀU QUA');
 })().catch((e) => { console.error(e); process.exit(1); });
