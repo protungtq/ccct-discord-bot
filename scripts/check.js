@@ -718,5 +718,67 @@ ok('sao lưu tự động (đúng giờ + chống gửi trùng)');
     throw new Error('quay không phải admin: riêng tư');
   ok('trả lời riêng tư 0.1.19 (defer ephemeral đúng từ đầu, giveaway/quay/doanso giữ công khai)');
 
+  // 0.1.23: mini game đoán tướng Tam Quốc
+  const dt = require('../src/services/doantuong');
+  if (dt.GENERALS.length < 200) throw new Error('danh sach tuong qua it: ' + dt.GENERALS.length);
+  const seenNames = new Set();
+  for (const g of dt.GENERALS) {
+    const n = dt.normalizeName(g);
+    if (seenNames.has(n)) throw new Error('tuong trung sau chuan hoa: ' + g);
+    seenNames.add(n);
+    if (!dt.looksLikeGuess(g)) throw new Error('ten tuong phai doan duoc: ' + g);
+  }
+  if (!dt.isCorrectGuess('gia cat luong', 'Gia Cát Lượng')) throw new Error('khong dau phai dung');
+  if (!dt.isCorrectGuess('GIA CÁT LƯỢNG', 'Gia Cát Lượng')) throw new Error('hoa thuong phai dung');
+  if (!dt.isCorrectGuess('giacatluong', 'Gia Cát Lượng')) throw new Error('viet dinh phai dung');
+  if (dt.isCorrectGuess('Gia Cat Luongg', 'Gia Cát Lượng')) throw new Error('sai chinh ta phai sai');
+  if (dt.isCorrectGuess('Gia Cat Luon', 'Gia Cát Lượng')) throw new Error('thieu chu phai sai');
+  if (dt.looksLikeGuess('anh em oi hom nay vui qua')) throw new Error('cau dai khong phai luot doan');
+  if (dt.looksLikeGuess('https://example.com')) throw new Error('link khong phai luot doan');
+  const h1 = dt.hintForWrongCount('Gia Cát Lượng', 1);
+  const h2 = dt.hintForWrongCount('Gia Cát Lượng', 2);
+  const h3 = dt.hintForWrongCount('Gia Cát Lượng', 3);
+  if (!h1.includes('chữ **G**') || h1.includes('từ**')) throw new Error('goi y 1 chi chu cai dau: ' + h1);
+  if (!h2.includes('**3 từ**') || h2.includes('chữ **G**')) throw new Error('goi y 2 chi so tu: ' + h2);
+  if (!h3.includes('chữ **G**') || !h3.includes('**3 từ**')) throw new Error('goi y 3+ nhac lai ca hai: ' + h3);
+
+  const dtDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ccct-dt-'));
+  db.file = path.join(dtDir, 'db.json');
+  db.data = { users: {}, giftcodes: [], claims: {}, games: {}, tickets: {}, giftcodeRoles: {}, giftcodeCommon: {}, giveaways: {}, inviteLog: {} };
+  db.data.games['c-dt'] = { type: 'doantuong', answer: 'Gia Cát Lượng', wrongCount: 0, guesses: [], startedBy: 'admin', startedAt: Date.now() };
+  db.save();
+  const msgCreate = require('../src/events/messageCreate');
+  const replies = [];
+  const sent = [];
+  const mkDtMsg = (uid, content) => ({
+    author: { bot: false, id: uid, tag: uid + '#1', toString: () => '<@' + uid + '>' },
+    guild: { id: 'g-dt' }, channelId: 'c-dt', content, member: null,
+    channel: { send: async (x) => { sent.push(x); } },
+    reply: async (x) => { replies.push(x); },
+  });
+  await msgCreate.execute(mkDtMsg('u1', 'Tào Tháo'));
+  if (replies.length !== 1 || !replies[0].includes('chữ **G**')) throw new Error('sai lan 1 phai goi y chu cai dau');
+  await msgCreate.execute(mkDtMsg('u2', 'tao thao')); // đoán trùng (không dấu) -> bỏ qua
+  if (replies.length !== 1 || db.data.games['c-dt'].wrongCount !== 1) throw new Error('doan trung khong duoc tinh luot sai');
+  await msgCreate.execute(mkDtMsg('u2', 'Lưu Bị'));
+  if (replies.length !== 2 || !replies[1].includes('**3 từ**')) throw new Error('sai lan 2 phai goi y so tu');
+  await msgCreate.execute(mkDtMsg('u3', 'Quan Vũ'));
+  if (replies.length !== 3 || !replies[2].includes('chữ **G**') || !replies[2].includes('**3 từ**'))
+    throw new Error('sai lan 3 phai nhac lai ca hai goi y');
+  await msgCreate.execute(mkDtMsg('u4', 'gia cat luong')); // đúng, không dấu
+  if (db.data.games['c-dt']) throw new Error('doan dung phai tu dong van');
+  if (!db.data.users.u4 || db.data.users.u4.xp !== 100) throw new Error('doan dung phai +100 XP');
+  if (sent.length !== 1 || !JSON.stringify(sent[0]).includes('Gia Cát Lượng')) throw new Error('thang phai cong bo dap an cong khai');
+
+  const doantuongCmd = require('../src/commands/doantuong.js');
+  if (doantuongCmd.deferEphemeral({ member: adminMember, channelId: 'c-trong', options: { getSubcommand: () => 'batdau' } }) !== false)
+    throw new Error('doantuong batdau: thong bao van cong khai');
+  if (doantuongCmd.deferEphemeral({ member: adminMember, channelId: 'c-trong', options: { getSubcommand: () => 'ketthuc' } }) !== true)
+    throw new Error('doantuong ketthuc khong co van: rieng tu');
+  if (doantuongCmd.deferEphemeral({ member: null, channelId: 'c', options: { getSubcommand: () => 'batdau' } }) !== true)
+    throw new Error('doantuong khong phai admin: rieng tu');
+  fs.rmSync(dtDir, { recursive: true, force: true });
+  ok('đoán tướng 0.1.23 (' + dt.GENERALS.length + ' tướng, không dấu/hoa thường/dính chữ, sai chính tả bị loại, gợi ý chữ cái đầu -> số từ -> nhắc lại cả hai, đoán trùng bỏ qua, đúng đóng ván +100 XP)');
+
   console.log('\nTẤT CẢ ' + pass + ' MỤC KIỂM TRA ĐỀU QUA');
 })().catch((e) => { console.error(e); process.exit(1); });

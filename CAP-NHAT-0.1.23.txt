@@ -1,0 +1,9 @@
+Điêu Thuyền 0.1.23 — mini game Đoán tướng Tam Quốc (28/12/2026)
+
+- Admin /doantuong batdau mở ván tại kênh: bot chọn ngẫu nhiên 1 tướng trong danh sách 252 tướng Tam Quốc (Thục/Ngụy/Ngô/quần hùng, tên tiếng Việt chuẩn).
+- Member chat tên tướng để đoán: chấp nhận chữ hoa/thường, có dấu hoặc không dấu, viết dính không khoảng trắng; vẫn phải đúng chính tả từng chữ.
+- Đoán sai lần 1: gợi ý chữ cái đầu. Sai lần 2: gợi ý số từ. Các lần sai sau: nhắc lại cả 2 gợi ý.
+- Đoán đúng: tự đóng ván, cộng 100 XP cho người đoán đúng, công bố đáp án công khai.
+- Admin /doantuong ketthuc hủy ván và công bố đáp án. Kênh đang có ván đoán số/đoán tướng thì không mở chồng ván mới.
+- Chống spam: đoán trùng tên đã đoán trong ván bị bỏ qua, mỗi người 1 lượt đoán mỗi 3 giây trong 1 kênh; chat câu dài/link/emoji không tính là lượt đoán.
+- Bố: Botkeep Sync Merge (không Replace) -> Restart, log hiện 0.1.23; bot tự đăng ký lệnh /doantuong khi khởi động, không cần deploy tay.

@@ -3,8 +3,10 @@ const { Events } = require('discord.js');
 const db = require('../database');
 const config = require('../config');
 const { embed, isAdmin, modLog } = require('../utils');
+const doantuong = require('../services/doantuong');
 
 const flood = new Map(); // userId -> [timestamps]
+const guessCooldown = new Map(); // channelId:userId -> timestamp đoán tướng gần nhất
 
 module.exports = {
   name: Events.MessageCreate,
@@ -40,6 +42,46 @@ module.exports = {
         }
         return;
       }
+    }
+
+    // --- Mini game đoán tướng Tam Quốc: chat tên tướng trong kênh đang chơi ---
+    if (game && game.type === 'doantuong' && doantuong.looksLikeGuess(message.content)) {
+      const normalized = doantuong.normalizeName(message.content);
+      game.guesses = Array.isArray(game.guesses) ? game.guesses : [];
+      // Đoán trùng tên đã đoán trong ván: bỏ qua lặng lẽ, không tính lượt sai.
+      if (game.guesses.includes(normalized)) return;
+      // Chống spam đoán: mỗi người 1 lượt đoán mỗi 3 giây trong 1 kênh.
+      const cdKey = message.channelId + ':' + message.author.id;
+      const nowGuess = Date.now();
+      if (nowGuess - (guessCooldown.get(cdKey) || 0) < 3000) return;
+      guessCooldown.set(cdKey, nowGuess);
+      game.guesses.push(normalized);
+      if (doantuong.isCorrectGuess(message.content, game.answer)) {
+        const answer = game.answer;
+        const rec = db.user(message.author.id);
+        rec.xp += 100;
+        delete db.data.games[message.channelId];
+        db.save();
+        await message.channel.send({
+          embeds: [
+            embed(
+              'Đoán tướng: có người thắng!',
+              message.author.toString() +
+                ' đã đoán đúng vị tướng **' +
+                answer +
+                '** và nhận 100 XP! Ván chơi kết thúc.',
+              0xf59e0b
+            ),
+          ],
+        });
+      } else {
+        game.wrongCount = (game.wrongCount || 0) + 1;
+        db.save();
+        await message
+          .reply('Chưa đúng rồi! ' + doantuong.hintForWrongCount(game.answer, game.wrongCount))
+          .catch(() => {});
+      }
+      return;
     }
 
     // --- Lọc link (khi bật) ---

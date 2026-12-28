@@ -1,4 +1,4 @@
-# Bot Discord CCCT — v0.1.22
+# Bot Discord CCCT — v0.1.23
 
 Bot discord.js nhiều chức năng cho cộng đồng CCCT, viết dạng module: mỗi tính năng một file trong `src/commands` / `src/events`, dữ liệu lưu file JSON (`data/db.json`).
 
@@ -13,12 +13,13 @@ Bot discord.js nhiều chức năng cho cộng đồng CCCT, viết dạng modul
 | Giftcode | Admin nạp mã `/giftcode them`; member nhận `/giftcode nhan` hoặc nút bấm từ `/giftcode panel` — mỗi người 1 mã/chiến dịch, chống nhận trùng. **Phát chặt theo role:** admin `/giftcode khoa` đặt role được nhận cho chiến dịch (tối đa 3 role, cần 1 trong các role là đủ), `/giftcode mokhoa` mở lại cho mọi người; chiến dịch không khóa thì ai cũng nhận được |
 | Ticket hỗ trợ/partner | Chỉ ở #🙋báo-cáo-sự-cố: admin `/ticket panel` đăng panel (kênh khác bị chặn), member bấm nút mở kênh riêng trong danh mục HELP (chỉ người mở + Thừa tướng/Mưu sĩ + bot thấy), đóng bằng nút, nhật ký #quản-trị riêng tư. Panel/nút ở kênh khác trả hướng dẫn ephemeral sang #báo-cáo-sự-cố |
 | Mini game đoán số | Admin `/doanso batdau`; member chat số để đoán, bot gợi ý lớn/nhỏ, đoán đúng +100 XP |
+| Mini game đoán tướng Tam Quốc | Admin `/doantuong batdau` mở ván random 1 tướng trong danh sách 252 tướng; member chat tên tướng để đoán (hoa/thường, có dấu/không dấu đều được, phải đúng chính tả), đoán sai lần 1 gợi ý chữ cái đầu, sai lần 2 gợi ý số từ, các lần sau nhắc lại cả 2 gợi ý, đoán đúng tự đóng ván +100 XP; `/doantuong ketthuc` hủy ván và công bố đáp án |
 | Quay thưởng | Admin `/quay` — random từ tập người điểm danh hôm nay hoặc toàn bộ thành viên |
 | Thông báo | Admin `/thongbao` — đăng embed thông báo |
 | Welcome | Chào member mới qua DM riêng; DM bị khóa thì tự tạo kênh riêng chỉ member đó + admin thấy (tự xóa khi lên Quân sĩ), nhật ký im lặng kênh admin, không đăng chat chung |
 | Chống spam/lọc link | >5 tin/5 giây → timeout 60s + ghi mod-log; lọc link bật trong `.env` (`LINK_FILTER=on`) |
 | Mapping kênh 0.1.20 | Cổng ✅ ở #quy-tắc-kênh; nhật ký mod/invite/sao lưu ở #quản-trị (chỉ khi riêng tư); ticket panel ở #báo-cáo-sự-cố, kênh ticket trong danh mục HELP; giveaway mặc định kênh Sự kiện; /thongbao mặc định #tin-mới; chào DM riêng, không spam #chào-đón. Nhận diện tên bỏ dấu, fallback tên cũ noi-quy/mod-chat |
-| Trả lời riêng tư | `/diemdanh`, `/rank`, `/top`, `/moiban`, `/giftcode`, `/trogiup` và lệnh admin trả lời ephemeral (chỉ người gõ thấy), không spam chat chung; giveaway + thông báo trúng thưởng, mở ván đoán số, quay thưởng giữ công khai; ticket/giftcode DM giữ nguyên |
+| Trả lời riêng tư | `/diemdanh`, `/rank`, `/top`, `/moiban`, `/giftcode`, `/trogiup` và lệnh admin trả lời ephemeral (chỉ người gõ thấy), không spam chat chung; giveaway + thông báo trúng thưởng, mở ván đoán số/đoán tướng, quay thưởng giữ công khai; ticket/giftcode DM giữ nguyên |
 | Xóa sạch chat 1 mem | Admin `/xoachat thanhvien:@user` — quét toàn server (hoặc 1 kênh qua tùy chọn `kenh`), hiện số tin/kênh rồi bấm nút xác nhận mới xóa; mặc định giữ tin ghim (`giughim`), tin <14 ngày xóa hàng loạt, tin cũ xóa từng tin; ghi nhật ký #quản-trị riêng tư |
 
 Quyền Admin của bot = có quyền Administrator của Discord **hoặc** có role tên `Admin` / `Mod` (đổi được trong `.env`).
