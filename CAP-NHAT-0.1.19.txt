@@ -1,0 +1,13 @@
+Điêu Thuyền 0.1.19 — Lệnh /xoachat xóa sạch chat của 1 thành viên
+
+- Admin/Mod dùng: /xoachat thanhvien:@user
+  - Bỏ trống kenh = quét toàn server (mọi kênh text/thread bot xem được, gồm thread lưu trữ).
+  - kenh:#... = chỉ xóa trong 1 kênh. gioihan:... = giới hạn số tin 1 lần (tối đa 10000).
+  - giughim: mặc định giữ tin ghim; tắt (False) thì xóa cả tin ghim. Tin hệ thống không đụng.
+- Quét trước hiện số tin theo kênh + nút Xóa/Hủy (hết hạn 5 phút, chỉ admin ra lệnh bấm được), chưa bấm là chưa xóa gì.
+- Tin <14 ngày xóa hàng loạt theo lô 100; tin cũ hơn xóa từng tin có giãn nhịp tránh rate limit.
+- Kênh bot thiếu quyền Quản lý tin nhắn/Đọc lịch sử sẽ bị bỏ qua và báo rõ.
+- Xóa xong báo riêng số đã xóa theo kênh + ghi nhật ký #mod-chat nếu kênh đó riêng tư.
+- Bot cần quyền Quản lý tin nhắn (Manage Messages) ở các kênh muốn dọn.
+
+Botkeep: Sync Merge (không Replace, tránh mất data/db.json) -> Restart, log hiện 0.1.19 và đăng ký thêm lệnh /xoachat.

@@ -508,5 +508,55 @@ ok('sao lưu tự động (đúng giờ + chống gửi trùng)');
   ok('code chung vô hạn (1 lần/người, hạn/giới hạn/role/tắt, không lẫn kho riêng, DM+fallback)');
   fs.rmSync(ccDir, { recursive: true, force: true });
 
+
+  // /xoachat: lọc tin, tách bulk/từng tin, quét + xác nhận 2 bước (mock)
+  const xc = require('../src/services/xoachat');
+  const mkMsg = (id, authorId, extra) => Object.assign(
+    { id, author: { id: authorId }, system: false, type: 0, pinned: false, createdTimestamp: Date.now() }, extra || {});
+  if (!xc.isDeletable(mkMsg('1', 'u1'), 'u1', true)) throw new Error('xoachat: tin thường phải xóa được');
+  if (xc.isDeletable(mkMsg('2', 'u2'), 'u1', true)) throw new Error('xoachat: tin người khác không được xóa');
+  if (xc.isDeletable(mkMsg('3', 'u1', { system: true, type: 7 }), 'u1', true)) throw new Error('xoachat: tin hệ thống phải giữ');
+  if (xc.isDeletable(mkMsg('4', 'u1', { pinned: true }), 'u1', true)) throw new Error('xoachat: tin ghim mặc định giữ');
+  if (!xc.isDeletable(mkMsg('4', 'u1', { pinned: true }), 'u1', false)) throw new Error('xoachat: tắt giughim phải xóa cả tin ghim');
+  const now = Date.now();
+  const split = xc.splitRecentOld(
+    [{ id: 'a', ts: now - 1000 }, { id: 'b', ts: now - 20 * 86400000 }], now);
+  if (split.recent.length !== 1 || split.old.length !== 1) throw new Error('xoachat: tách bulk/cũ sai');
+  if (xc.chunk([1, 2, 3], 2).length !== 2) throw new Error('xoachat: chunk sai');
+  // Mock kênh: 3 tin của u1 (1 ghim), 1 tin người khác; bulkDelete + delete lẻ
+  const deletedIds = [];
+  const mockChannel = {
+    id: 'c1', name: 'chem-gio',
+    isTextBased: () => true,
+    permissionsFor: () => ({ has: () => true }),
+    messages: {
+      fetch: async ({ before }) => {
+        if (before) return new Map();
+        const arr = [mkMsg('m1', 'u1'), mkMsg('m2', 'u1', { pinned: true }),
+          mkMsg('m3', 'u2'), mkMsg('m4', 'u1', { createdTimestamp: now - 30 * 86400000 })];
+        return new Map(arr.map((x) => [x.id, x]));
+      },
+      delete: async (id) => { deletedIds.push(id); },
+    },
+    bulkDelete: async (ids) => { ids.forEach((i) => deletedIds.push(i)); return { size: ids.length }; },
+  };
+  const mockGuild = {
+    id: 'g1', members: { me: {} }, roles: { everyone: {} },
+    channels: { cache: new Map([['c1', mockChannel]]) },
+  };
+  const job = await xc.scan(mockGuild, 'u1', { requesterId: 'admin1', targetTag: 'u1#1' });
+  if (job.refs.length !== 2) throw new Error('xoachat: quét phải gom đúng 2 tin (giữ ghim + tin người khác), got ' + job.refs.length);
+  xc._pending.set(job.id, job);
+  const btnIx = {
+    customId: 'xoachat_confirm:' + job.id, user: { id: 'admin1', send: async () => {} },
+    guild: mockGuild, deferred: true, replied: false, ephemeral: true,
+    editReply: async function (m) { this.last = m; return m; },
+    followUp: async function (m) { this.last = m; return m; },
+  };
+  await xc.handleButton(btnIx);
+  if (deletedIds.sort().join(',') !== 'm1,m4') throw new Error('xoachat: xóa sai tập tin: ' + deletedIds.join(','));
+  if (xc._pending.has(job.id)) throw new Error('xoachat: job phải bị gỡ sau xác nhận');
+  ok('/xoachat (lọc đúng người, giữ ghim/hệ thống, bulk + xóa lẻ tin cũ, xác nhận 2 bước)');
+
   console.log('\nTẤT CẢ ' + pass + ' MỤC KIỂM TRA ĐỀU QUA');
 })().catch((e) => { console.error(e); process.exit(1); });

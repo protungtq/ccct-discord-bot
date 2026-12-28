@@ -3,6 +3,7 @@ const { Events } = require('discord.js');
 const tickets = require('../services/tickets');
 const giftcodeService = require('../services/giftcode');
 const giveawayService = require('../services/giveaway');
+const xoachatService = require('../services/xoachat');
 const db = require('../database');
 const { embed, respond } = require('../utils');
 
@@ -64,6 +65,7 @@ module.exports = {
       if (interaction.isButton()) {
         // ticket_close trả lời công khai trong kênh ticket, còn lại riêng tư.
         if (!(await deferFirst(interaction, interaction.customId !== 'ticket_close'))) return;
+        if (interaction.customId.startsWith('xoachat_confirm:') || interaction.customId.startsWith('xoachat_cancel:')) return xoachatService.handleButton(interaction);
         if (interaction.customId === 'ticket_open') return tickets.openTicket(interaction);
         if (interaction.customId === 'ticket_close') return tickets.closeTicket(interaction);
         if (interaction.customId === 'gc_claim' || interaction.customId.startsWith('gc_claim:')) {
