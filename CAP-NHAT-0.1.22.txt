@@ -1,0 +1,6 @@
+Điêu Thuyền 0.1.22 — tin chào bấm được vào kênh (28/12/2026)
+
+- DM chào + kênh riêng chao- nhắc #quy-tắc-kênh và #báo-cáo-sự-cố bằng mention <#channelId>, bấm nhảy thẳng tới kênh để thả ✅.
+- Tìm kênh theo tên chuẩn hóa bỏ dấu/emoji; cache thiếu kênh thì fetch lại danh sách kênh trước khi soạn tin; không tìm thấy mới ghi tên chữ thường, không còn #unknown.
+- Giữ nguyên cổng Tân binh tick ✅ lên Quân sĩ, không mặc định Quân sĩ.
+- Bố: Botkeep Sync Merge (không Replace) -> Restart, log hiện 0.1.22, thoát server vào lại test DM chào.

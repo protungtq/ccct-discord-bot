@@ -21,21 +21,54 @@ function findChannelByName(guild, names) {
   return channels.findByNames(guild, names);
 }
 
-// Nguyên văn nội dung bố chốt; "kênh nội quy"/"kênh hỏi đáp" thay bằng
-// mention kênh thật (bấm vào nhảy thẳng tới) khi tìm thấy trong server.
+// 0.1.22: mention kênh LUÔN ghi dạng <#channelId> để bấm nhảy thẳng tới
+// kênh (cả trong DM lẫn kênh riêng chao-). Không dùng channel.toString()
+// phòng kênh chưa nạp đủ dữ liệu hiện "#unknown"; không tìm thấy kênh
+// mới ghi tên chữ thường, tuyệt đối không "#unknown".
+function channelMention(channel, fallbackName) {
+  return channel && channel.id ? '<#' + channel.id + '>' : fallbackName;
+}
+function resolveWelcomeChannels(guild) {
+  const noiQuy =
+    channels.findById(guild, config.verifyChannelId) ||
+    findChannelByName(guild, channels.VERIFY_NAMES);
+  const hoiDap =
+    channels.findById(guild, config.ticketChannelId) ||
+    channels.findTicketChannel(guild) ||
+    channels.findSupportChannel(guild);
+  return { noiQuy, hoiDap };
+}
 function buildWelcomeText(member) {
-  const guild = member.guild;
-  const noiQuy = findChannelByName(guild, channels.VERIFY_NAMES);
-  const hoiDap = channels.findSupportChannel(guild);
+  const { noiQuy, hoiDap } = resolveWelcomeChannels(member.guild);
   return (
     '🏯 Chào mừng ' + member.toString() + ' đến với Chủ Công Cứu Thành VTC!!\n' +
     'Bạn đang là **Tân binh** — ghé ' +
-    (noiQuy ? noiQuy.toString() : 'kênh quy tắc') +
-    ' đọc luật và bấm ✅ xác nhận để được phong **Quân sĩ**, mở toàn bộ kênh nhé.\n' +
+    channelMention(noiQuy, '#quy-tắc-kênh') +
+    ' đọc luật và thả biểu tượng ✅ vào tin nhắn quy tắc để được phong **Quân sĩ**, mở toàn bộ kênh nhé.\n' +
     'Thắc mắc gì cứ qua ' +
-    (hoiDap ? hoiDap.toString() : 'kênh báo cáo sự cố') +
+    channelMention(hoiDap, '#báo-cáo-sự-cố') +
     ', đội Mưu sĩ trực hỗ trợ mỗi ngày. Chúc bạn cứu thành vui vẻ! 🔥'
   );
+}
+// Cache kênh có thể chưa nạp đủ lúc mem vừa vào (DM chào ghi chữ thường,
+// không bấm được): thiếu kênh quy tắc/báo cáo thì fetch lại danh sách
+// kênh của guild rồi mới soạn tin chào.
+async function buildWelcomeTextFresh(member) {
+  const guild = member.guild;
+  let found = resolveWelcomeChannels(guild);
+  if ((!found.noiQuy || !found.hoiDap) &&
+      guild.channels && typeof guild.channels.fetch === 'function') {
+    try { await guild.channels.fetch(); } catch (e) {
+      console.warn('[welcome] Fetch danh sách kênh lỗi: ' + e.message);
+    }
+    found = resolveWelcomeChannels(guild);
+  }
+  if (!found.noiQuy || !found.hoiDap) {
+    console.warn('[welcome] Chưa tìm thấy kênh ' +
+      [!found.noiQuy && 'quy-tắc-kênh', !found.hoiDap && 'báo-cáo-sự-cố']
+        .filter(Boolean).join(', ') + ' — tin chào ghi tên chữ thường');
+  }
+  return buildWelcomeText(member);
 }
 
 // Kênh riêng tư = @everyone bị cấm xem. Không xác minh được thì coi
@@ -198,7 +231,7 @@ async function sweepStaleWelcomeChannels(guild, now) {
 // Trả về { dm, channel, logged } để test/log.
 async function deliverWelcome(member) {
   const result = { dm: false, channel: null, logged: false };
-  const text = buildWelcomeText(member);
+  const text = await buildWelcomeTextFresh(member);
   try {
     await member.send({ content: text });
     result.dm = true;
@@ -226,7 +259,7 @@ async function deliverWelcome(member) {
       const how = result.dm
         ? ' — đã gửi tin chào qua DM riêng.'
         : result.channel
-          ? ' — DM bị khóa, đã tạo kênh chào riêng ' + result.channel.toString() + '.'
+          ? ' — DM bị khóa, đã tạo kênh chào riêng ' + '<#' + result.channel.id + '>' + '.'
           : ' — DM bị khóa và tạo kênh riêng cũng hỏng, admin hỗ trợ tay giúp.';
       await logChannel.send({
         content: '👋 Thành viên mới: ' + member.toString() + how,
@@ -249,6 +282,9 @@ async function deliverWelcome(member) {
 
 module.exports = {
   buildWelcomeText,
+  buildWelcomeTextFresh,
+  channelMention,
+  resolveWelcomeChannels,
   isPrivateChannel,
   findWelcomeLogChannel,
   findWelcomeChannel,

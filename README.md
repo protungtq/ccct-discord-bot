@@ -1,4 +1,4 @@
-# Bot Discord CCCT — v0.1.21
+# Bot Discord CCCT — v0.1.22
 
 Bot discord.js nhiều chức năng cho cộng đồng CCCT, viết dạng module: mỗi tính năng một file trong `src/commands` / `src/events`, dữ liệu lưu file JSON (`data/db.json`).
 

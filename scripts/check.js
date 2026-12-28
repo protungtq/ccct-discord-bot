@@ -178,9 +178,9 @@ ok('sao lưu tự động (đúng giờ + chống gửi trùng)');
   let g = fakeGuild(true, true); const dmBox = [];
   const text = welcome.buildWelcomeText(fakeMember(g, true, []));
   if (!text.includes('🏯 Chào mừng <@u9> đến với Chủ Công Cứu Thành VTC!!') ||
-      !text.includes('Bạn đang là **Tân binh**') || !text.includes('#noi-quy') ||
-      !text.includes('bấm ✅ xác nhận để được phong **Quân sĩ**') ||
-      !text.includes('#hoi-dap') || !text.includes('đội Mưu sĩ trực hỗ trợ mỗi ngày'))
+      !text.includes('Bạn đang là **Tân binh**') || !text.includes('<#ch-noi-quy>') ||
+      !text.includes('thả biểu tượng ✅ vào tin nhắn quy tắc để được phong **Quân sĩ**') ||
+      !text.includes('<#ch-hoi-dap>') || text.includes('#unknown') || !text.includes('đội Mưu sĩ trực hỗ trợ mỗi ngày'))
     throw new Error('nội dung chào lệch bản bố chốt: ' + text);
   // DM mở: DM nhận tin, không tạo kênh, mod-chat ghi im lặng, chem-gio trống
   let r = await welcome.deliverWelcome(fakeMember(g, true, dmBox));
@@ -222,7 +222,29 @@ ok('sao lưu tự động (đúng giờ + chống gửi trùng)');
   g = fakeGuild(false, true);
   r = await welcome.deliverWelcome(fakeMember(g, true, []));
   if (!r.dm || r.logged) throw new Error('kênh công khai không được ghi nhật ký chào');
-  ok('chào mừng riêng tư (DM -> kênh riêng khi DM khóa -> nhật ký admin, không chat chung)');
+  // 0.1.22: tên kênh có emoji/dấu -> mention <#id> bấm được; cache thiếu
+  // kênh thì fetch lại; không tìm thấy ghi tên chữ thường, không #unknown.
+  const gEmoji = fakeGuild(true, true);
+  gEmoji._channels[0].name = '📜-quy-tắc-kênh'; gEmoji._channels[0].id = '111';
+  gEmoji._channels[1].name = '🙋báo-cáo-sự-cố'; gEmoji._channels[1].id = '222';
+  const tEmoji = welcome.buildWelcomeText(fakeMember(gEmoji, true, []));
+  if (!tEmoji.includes('<#111>') || !tEmoji.includes('<#222>') || tEmoji.includes('#unknown'))
+    throw new Error('mention kênh emoji/dấu phải là <#id>: ' + tEmoji);
+  const gFetch = fakeGuild(true, true);
+  const heldChans = gFetch._channels.splice(0, 2);
+  heldChans[0].name = 'quy-tắc-kênh'; heldChans[0].id = '333';
+  heldChans[1].name = 'báo-cáo-sự-cố'; heldChans[1].id = '444';
+  gFetch.channels.fetch = async () => { gFetch._channels.unshift(...heldChans); };
+  const tFetch = await welcome.buildWelcomeTextFresh(fakeMember(gFetch, true, []));
+  if (!tFetch.includes('<#333>') || !tFetch.includes('<#444>'))
+    throw new Error('cache thiếu kênh phải fetch lại rồi mention <#id>: ' + tFetch);
+  const gNone = fakeGuild(true, true); gNone._channels.splice(0, 2);
+  const tNone = await welcome.buildWelcomeTextFresh(fakeMember(gNone, true, []));
+  if (!tNone.includes('#quy-tắc-kênh') || !tNone.includes('#báo-cáo-sự-cố') || tNone.includes('#unknown'))
+    throw new Error('không tìm thấy kênh phải ghi tên chữ thường: ' + tNone);
+  if (!priv.sent[0].content.includes('<#ch-noi-quy>'))
+    throw new Error('kênh riêng chao- cũng phải mention <#id>');
+  ok('chào mừng riêng tư 0.1.22 (mention <#id> bấm được DM + chao-, fetch cache, không #unknown)');
   // 8b) Mapping kênh 0.1.20: quy-tắc-kênh/quản-trị/báo-cáo-sự-cố/sự kiện/tin-mới
   const channels = require('../src/channels');
   if (!verify.isVerifyReaction({ emoji: { name: '✅' } }, { id: 'c5', name: '📜-quy-tắc-kênh' }))
