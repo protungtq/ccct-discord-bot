@@ -9,6 +9,7 @@ const {
 const db = require('../database');
 const config = require('../config');
 const { embed, modLog, respond } = require('../utils');
+const channels = require('../channels');
 
 function staffOverwrites(guild) {
   const list = [];
@@ -38,7 +39,8 @@ async function openTicket(interaction) {
   let category = config.ticketCategoryId
     ? guild.channels.cache.get(config.ticketCategoryId)
     : guild.channels.cache.find(
-        (c) => c.type === ChannelType.GuildCategory && /ticket/i.test(c.name)
+        (c) => c.type === ChannelType.GuildCategory &&
+          /ticket|help|ho-tro/.test(channels.normalizeName(c.name))
       );
   if (!category) {
     category = await guild.channels.create({
@@ -115,7 +117,7 @@ function panel() {
     embeds: [
       embed(
         'Hỗ trợ & hợp tác',
-        'Cần hỗ trợ hoặc muốn liên hệ hợp tác (partner), nhấn nút bên dưới để mở ticket riêng với đội ngũ quản trị.',
+        'Cần hỗ trợ, báo cáo sự cố hoặc muốn liên hệ hợp tác (partner), nhấn nút bên dưới để mở ticket riêng với đội ngũ quản trị.',
         0x5865f2
       ),
     ],

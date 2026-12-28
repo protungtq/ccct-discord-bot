@@ -1,4 +1,4 @@
-# Bot Discord CCCT — v0.1.19
+# Bot Discord CCCT — v0.1.20
 
 Bot discord.js nhiều chức năng cho cộng đồng CCCT, viết dạng module: mỗi tính năng một file trong `src/commands` / `src/events`, dữ liệu lưu file JSON (`data/db.json`).
 
@@ -11,14 +11,15 @@ Bot discord.js nhiều chức năng cho cộng đồng CCCT, viết dạng modul
 | Bảng xếp hạng | `/top` — chọn XP / lượt mời / điểm danh |
 | Đếm lượt mời | Tự động: member vào qua link mời của ai thì người đó +1; rời server thì -1 |
 | Giftcode | Admin nạp mã `/giftcode them`; member nhận `/giftcode nhan` hoặc nút bấm từ `/giftcode panel` — mỗi người 1 mã/chiến dịch, chống nhận trùng. **Phát chặt theo role:** admin `/giftcode khoa` đặt role được nhận cho chiến dịch (tối đa 3 role, cần 1 trong các role là đủ), `/giftcode mokhoa` mở lại cho mọi người; chiến dịch không khóa thì ai cũng nhận được |
-| Ticket hỗ trợ/partner | Admin đăng `/ticket panel`; member bấm nút mở kênh riêng với BQT, đóng bằng nút trong kênh |
+| Ticket hỗ trợ/partner | Admin đăng `/ticket panel` ở #báo-cáo-sự-cố; member bấm nút mở kênh riêng với BQT, đóng bằng nút trong kênh |
 | Mini game đoán số | Admin `/doanso batdau`; member chat số để đoán, bot gợi ý lớn/nhỏ, đoán đúng +100 XP |
 | Quay thưởng | Admin `/quay` — random từ tập người điểm danh hôm nay hoặc toàn bộ thành viên |
 | Thông báo | Admin `/thongbao` — đăng embed thông báo |
 | Welcome | Chào member mới qua DM riêng; DM bị khóa thì tự tạo kênh riêng chỉ member đó + admin thấy (tự xóa khi lên Quân sĩ), nhật ký im lặng kênh admin, không đăng chat chung |
 | Chống spam/lọc link | >5 tin/5 giây → timeout 60s + ghi mod-log; lọc link bật trong `.env` (`LINK_FILTER=on`) |
+| Mapping kênh 0.1.20 | Cổng ✅ ở #quy-tắc-kênh; nhật ký mod/invite/sao lưu ở #quản-trị (chỉ khi riêng tư); ticket panel ở #báo-cáo-sự-cố, kênh ticket trong danh mục HELP; giveaway mặc định kênh Sự kiện; /thongbao mặc định #tin-mới; chào DM riêng, không spam #chào-đón. Nhận diện tên bỏ dấu, fallback tên cũ noi-quy/mod-chat |
 | Trả lời riêng tư | `/diemdanh`, `/rank`, `/top`, `/moiban`, `/giftcode`, `/trogiup` và lệnh admin trả lời ephemeral (chỉ người gõ thấy), không spam chat chung; giveaway + thông báo trúng thưởng, mở ván đoán số, quay thưởng giữ công khai; ticket/giftcode DM giữ nguyên |
-| Xóa sạch chat 1 mem | Admin `/xoachat thanhvien:@user` — quét toàn server (hoặc 1 kênh qua tùy chọn `kenh`), hiện số tin/kênh rồi bấm nút xác nhận mới xóa; mặc định giữ tin ghim (`giughim`), tin <14 ngày xóa hàng loạt, tin cũ xóa từng tin; ghi nhật ký #mod-chat riêng tư |
+| Xóa sạch chat 1 mem | Admin `/xoachat thanhvien:@user` — quét toàn server (hoặc 1 kênh qua tùy chọn `kenh`), hiện số tin/kênh rồi bấm nút xác nhận mới xóa; mặc định giữ tin ghim (`giughim`), tin <14 ngày xóa hàng loạt, tin cũ xóa từng tin; ghi nhật ký #quản-trị riêng tư |
 
 Quyền Admin của bot = có quyền Administrator của Discord **hoặc** có role tên `Admin` / `Mod` (đổi được trong `.env`).
 
@@ -64,7 +65,7 @@ Chạy trên VPS Linux rẻ (Ubuntu) là ổn định nhất; chạy trên PC c�
 
 Repo này chứa code nguồn để nền tảng host tự `npm install` rồi chạy `npm start`:
 - Nối repo này vào nền tảng (Deploy from GitHub), chọn profile Discord bot / Node.js.
-- Điền biến môi trường trên nền tảng (không commit file `.env` vào repo): `DISCORD_TOKEN`, `CLIENT_ID`, `GUILD_ID` (để trống = đăng ký lệnh toàn cục), `WELCOME_LOG_CHANNEL_ID` (kênh riêng admin, trống = tự tìm mod-chat), `MOD_LOG_CHANNEL_ID`, `TICKET_CATEGORY_ID`, `LINK_FILTER`, `ADMIN_ROLES`.
+- Điền biến môi trường trên nền tảng (không commit file `.env` vào repo): `DISCORD_TOKEN`, `CLIENT_ID`, `GUILD_ID` (để trống = đăng ký lệnh toàn cục), `WELCOME_LOG_CHANNEL_ID` (kênh riêng admin, trống = tự tìm #quản-trị), `MOD_LOG_CHANNEL_ID`, `TICKET_CATEGORY_ID`, `LINK_FILTER`, `ADMIN_ROLES`.
 - Lệnh slash đã đăng ký lên Discord từ lần deploy trước nên không cần chạy `npm run deploy` lại, trừ khi thêm/sửa lệnh.
 - Dữ liệu (`data/db.json`) không nằm trong repo — copy file này từ máy đang chạy sang nền tảng khi chuyển host, và đừng chạy 2 bot cùng 1 token cùng lúc.
 

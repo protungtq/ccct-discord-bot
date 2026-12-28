@@ -14,7 +14,7 @@ module.exports = {
       { name: '/moiban cuatoi', value: 'Xem bạn đã mời được bao nhiêu thành viên' },
       { name: '/xoachat (Admin)', value: 'Xóa sạch tin nhắn của một thành viên (quét trước, bấm xác nhận mới xóa, mặc định giữ tin ghim)' },
       { name: 'Giveaway', value: 'Bấm nút Tham gia ở bài giveaway (Quân sĩ trở lên) để ghi danh quay thưởng' },
-      { name: 'Ticket', value: 'Nhấn nút Mở ticket ở kênh hỗ trợ để liên hệ BQT / hợp tác' },
+      { name: 'Ticket', value: 'Nhấn nút Mở ticket ở #báo-cáo-sự-cố để liên hệ BQT / hợp tác' },
       { name: 'Game đoán số', value: 'Khi Admin mở ván, chat con số để đoán - trúng nhận 100 XP' }
     );
     return respond(interaction, { embeds: [e], ephemeral: true });

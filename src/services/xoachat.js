@@ -221,7 +221,7 @@ async function runDelete(interaction, job) {
     // Token interaction hết hạn (xóa lâu >15 phút): báo qua DM cho admin
     try { await interaction.user.send('Điêu Thuyền: ' + summary); } catch (e) {}
   });
-  // Nhật ký #mod-chat chỉ khi kênh đó thật sự riêng tư (@everyone không xem được)
+  // Nhật ký #quản-trị chỉ khi kênh đó thật sự riêng tư (@everyone không xem được)
   try {
     const mod = findModChannel(guild);
     const everyone = guild.roles && guild.roles.everyone;

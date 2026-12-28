@@ -8,7 +8,7 @@ module.exports = {
   data: new SlashCommandBuilder()
     .setName('ticket')
     .setDescription('Hệ thống ticket hỗ trợ')
-    .addSubcommand((s) => s.setName('panel').setDescription('(Admin) Đăng bảng mở ticket vào kênh này')),
+    .addSubcommand((s) => s.setName('panel').setDescription('(Admin) Đăng bảng mở ticket vào kênh này (gợi ý: #báo-cáo-sự-cố)')),
   async execute(interaction) {
     if (!isAdmin(interaction.member)) {
       return respond(interaction, { content: 'Lệnh này chỉ dành cho Admin/Mod.', ephemeral: true });

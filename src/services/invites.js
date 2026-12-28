@@ -7,7 +7,7 @@
 //   NGƯỜI MỜI ĐẦU TIÊN, tối đa 1 điểm đang còn trong server. Rời
 //   server thì trừ điểm đang còn, vào lại thì cộng lại cho người mời
 //   đầu tiên (kể cả vào bằng link người khác) — không bao giờ thành 2.
-// - Nhật ký chỉ ghi vào kênh admin riêng tư (mod-chat riêng), kèm
+// - Nhật ký chỉ ghi vào kênh admin riêng tư (#quản-trị riêng), kèm
 //   allowedMentions rỗng: không noti chat chung, không ping ai.
 // Cần: quyền Manage Guild (Quản lý máy chủ) để đọc danh sách invite
 // + intent GuildInvites (đã có trong bộ intent đầy đủ ở index.js).

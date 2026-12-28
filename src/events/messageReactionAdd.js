@@ -4,7 +4,7 @@ const { isVerifyEmoji, isVerifyChannel, isVerifyReaction, applyVerify } = requir
 const { modLog } = require('../utils');
 const { cleanupWelcomeChannel } = require('../services/welcome');
 
-// Cổng xác minh: bấm tick xanh trong kênh nội quy -> Quân sĩ.
+// Cổng xác minh: bấm tick xanh trong kênh quy tắc -> Quân sĩ.
 // Đại Kiều/Carl-bot đã gỡ (26/12/2026) nên đây là cổng duy nhất:
 // log rõ mọi tick để nhìn log Botkeep biết kẹt ở kênh/emoji/quyền nào.
 module.exports = {
@@ -20,7 +20,7 @@ module.exports = {
       const emojiName = reaction.emoji && reaction.emoji.name;
       if (isVerifyEmoji(emojiName) && !isVerifyChannel(message.channel)) {
         console.log('[verify] Tick ' + emojiName + ' ở kênh #' + (message.channel.name || message.channel.id) +
-          ' — không phải kênh nội quy nên không phong Quân sĩ');
+          ' — không phải kênh quy tắc nên không phong Quân sĩ');
         return;
       }
       if (!isVerifyReaction(reaction, message.channel)) return;

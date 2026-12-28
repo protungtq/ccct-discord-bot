@@ -2,7 +2,7 @@
 // Sao lưu tự động mỗi tối: vào khung giờ đã đặt (mặc định 23h giờ VN),
 // bot lưu dữ liệu mới nhất, lưu 1 bản theo ngày trên server, rồi gửi file
 // db.json thẳng qua tin nhắn riêng (DM) cho chủ server. Nếu không DM được
-// (chủ server khóa DM từ thành viên server) thì gửi vào #mod-chat.
+// (chủ server khóa DM từ thành viên server) thì gửi vào #quản-trị.
 // Ngày đã gửi được ghi vào dữ liệu (autoBackupSent) để bot khởi động lại
 // trong cùng khung giờ cũng không gửi trùng.
 const fs = require('fs');
@@ -49,7 +49,7 @@ async function tick(client) {
       await owner.send({ content, files: [file] });
       sent = true;
     } catch (e) {
-      // Không DM được thì gửi vào #mod-chat
+      // Không DM được thì gửi vào #quản-trị
     }
     if (!sent) {
       const modCh = findModChannel(guild);

@@ -223,6 +223,25 @@ ok('sao lưu tự động (đúng giờ + chống gửi trùng)');
   r = await welcome.deliverWelcome(fakeMember(g, true, []));
   if (!r.dm || r.logged) throw new Error('kênh công khai không được ghi nhật ký chào');
   ok('chào mừng riêng tư (DM -> kênh riêng khi DM khóa -> nhật ký admin, không chat chung)');
+  // 8b) Mapping kênh 0.1.20: quy-tắc-kênh/quản-trị/báo-cáo-sự-cố/sự kiện/tin-mới
+  const channels = require('../src/channels');
+  if (!verify.isVerifyReaction({ emoji: { name: '✅' } }, { id: 'c5', name: '📜-quy-tắc-kênh' }))
+    throw new Error('✅ ở quy-tắc-kênh phải phong Quân sĩ');
+  if (!verify.isVerifyReaction({ emoji: { name: '✅' } }, { id: 'c6', name: 'quy-tac-kenh' }))
+    throw new Error('✅ ở quy-tac-kenh không dấu phải phong Quân sĩ');
+  if (verify.isVerifyReaction({ emoji: { name: '✅' } }, { id: 'c7', name: 'chào-đón' }))
+    throw new Error('✅ ở chào-đón không được phong role');
+  const mk = (id, name, extra) => Object.assign({ id, name, isTextBased: () => true, toString: () => '#' + name }, extra || {});
+  const chans = [mk('1','quy-tắc-kênh'), mk('2','quản-trị'), mk('3','báo-cáo-sự-cố'),
+    mk('4','tin-mới'), mk('5','giveaway-su-kien'), mk('6','đại-sảnh-giao-lưu')];
+  const gmap = { channels: { cache: Object.assign(new Map(chans.map(c=>[c.id,c])),
+    { find: (fn) => chans.find(fn) }) } };
+  if (channels.findModChannelByName(gmap).name !== 'quản-trị') throw new Error('mod channel phải là quản-trị');
+  if (channels.findSupportChannel(gmap).name !== 'báo-cáo-sự-cố') throw new Error('support phải là báo-cáo-sự-cố');
+  if (channels.findNewsChannel(gmap).name !== 'tin-mới') throw new Error('news phải là tin-mới');
+  if (!channels.findEventChannel(gmap)) throw new Error('event channel phải tìm thấy');
+  if (channels.normalizeName('📜 Quy Tắc Kênh') !== 'quy-tac-kenh') throw new Error('normalize quy-tac sai');
+  ok('mapping kênh 0.1.20 (quy-tắc-kênh/quản-trị/báo-cáo-sự-cố/tin-mới/sự kiện)');
   // 9) Ack interaction 0.1.15: deferReply ngay đầu, respond -> editReply/followUp,
   // không double-ack, 10062 thì bỏ qua không reply chồng (lỗi /diemdanh 27/12)
   const interactionCreate = require('../src/events/interactionCreate');

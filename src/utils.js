@@ -1,6 +1,7 @@
 'use strict';
 const { EmbedBuilder } = require('discord.js');
 const config = require('./config');
+const channels = require('./channels');
 
 // Ngày hiện tại theo giờ Việt Nam, định dạng YYYY-MM-DD
 function todayVN() {
@@ -38,13 +39,11 @@ function modLog(guild, text) {
   const ch = findModChannel(guild);
   if (ch) ch.send(text).catch(() => {});
 }
-// Tìm kênh mod: ưu tiên MOD_LOG_CHANNEL_ID, nếu chưa đặt thì tìm kênh tên mod-chat
+// Tìm kênh nhật ký admin: ưu tiên MOD_LOG_CHANNEL_ID, rồi #quản-trị
+// (ADMINISTRATION, 0.1.20), fallback #mod-chat cũ.
 function findModChannel(guild) {
-  if (config.modLogChannelId) {
-    const ch = guild.channels.cache.get(config.modLogChannelId);
-    if (ch && ch.isTextBased()) return ch;
-  }
-  return guild.channels.cache.find((c) => c.isTextBased() && c.name === 'mod-chat') || null;
+  return channels.findById(guild, config.modLogChannelId) ||
+    channels.findModChannelByName(guild);
 }
 
 // Trả lời interaction an toàn sau khi đã deferReply ở interactionCreate.

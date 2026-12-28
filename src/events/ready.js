@@ -26,7 +26,7 @@ module.exports = {
         db.backup();
       } catch (e) {}
     }, 60 * 60 * 1000);
-    // Sao lưu tự động 23h: gửi file qua DM chủ server (fallback #mod-chat)
+    // Sao lưu tự động 23h: gửi file qua DM chủ server (fallback #quản-trị)
     startAutoBackup(client);
     // Giveaway: hẹn lại các giveaway đang chạy sau Restart + quét 30s
     startGiveawayScheduler(client);

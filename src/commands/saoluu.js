@@ -8,7 +8,7 @@ module.exports = {
   deferEphemeral: true,
   data: new SlashCommandBuilder()
     .setName('sao-luu')
-    .setDescription('(Admin) Gửi bản sao lưu dữ liệu bot vào #mod-chat'),
+    .setDescription('(Admin) Gửi bản sao lưu dữ liệu bot vào #quản-trị'),
   async execute(interaction) {
     if (!isAdmin(interaction.member)) {
       return respond(interaction, { content: 'Chỉ admin mới dùng được lệnh này.', ephemeral: true });
@@ -31,17 +31,17 @@ module.exports = {
           todayVN() +
           ' (lệnh /sao-luu của ' +
           interaction.user.toString() +
-          '). File này chứa cả mã giftcode chưa phát — chỉ để trong #mod-chat, đừng chuyển ra kênh công khai.',
+          '). File này chứa cả mã giftcode chưa phát — chỉ để trong #quản-trị, đừng chuyển ra kênh công khai.',
         files: [file],
       });
       return respond(interaction, {
-        content: 'Đã gửi bản sao lưu ngày ' + todayVN() + ' vào #mod-chat. Tải file đính kèm trong đó về máy để cất giữ.',
+        content: 'Đã gửi bản sao lưu ngày ' + todayVN() + ' vào #quản-trị. Tải file đính kèm trong đó về máy để cất giữ.',
         ephemeral: true,
       });
     }
-    // Không tìm thấy #mod-chat: gửi thẳng file cho admin qua tin ephemeral
+    // Không tìm thấy #quản-trị: gửi thẳng file cho admin qua tin ephemeral
     await respond(interaction, {
-      content: 'Không tìm thấy kênh #mod-chat nên gửi thẳng file tại đây (ngày ' + todayVN() + '):',
+      content: 'Không tìm thấy kênh #quản-trị nên gửi thẳng file tại đây (ngày ' + todayVN() + '):',
       files: [file],
       ephemeral: true,
     });

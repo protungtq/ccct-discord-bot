@@ -4,6 +4,7 @@ const { respond } = require('../utils');
 const { isAdmin } = require('../utils');
 const ga = require('../services/giveaway');
 const db = require('../database');
+const channels = require('../channels');
 
 module.exports = {
   deferEphemeral: true, // trả lời admin riêng tư; bài giveaway đăng riêng ở kênh chọn
@@ -16,7 +17,7 @@ module.exports = {
       .addStringOption((o) => o.setName('phanthuong').setDescription('Phần thưởng, VD: 500.000 Xu').setRequired(true))
       .addStringOption((o) => o.setName('thoigian').setDescription('Thời gian: 30m, 2h, 1d (30 phút / 2 giờ / 1 ngày)').setRequired(true))
       .addIntegerOption((o) => o.setName('songuoi').setDescription('Số người trúng (mặc định 1)').setMinValue(1).setMaxValue(20))
-      .addChannelOption((o) => o.setName('kenh').setDescription('Kênh đăng giveaway (mặc định: kênh hiện tại)').addChannelTypes(ChannelType.GuildText))
+      .addChannelOption((o) => o.setName('kenh').setDescription('Kênh đăng giveaway (mặc định: kênh Sự kiện, không có thì kênh hiện tại)').addChannelTypes(ChannelType.GuildText))
       .addRoleOption((o) => o.setName('role').setDescription('Role được tham gia (mặc định: Quân sĩ trở lên)')))
     .addSubcommand((s) => s
       .setName('ketthuc')
@@ -44,7 +45,7 @@ module.exports = {
           ephemeral: true,
         });
       }
-      const channel = interaction.options.getChannel('kenh') || interaction.channel;
+      const channel = interaction.options.getChannel('kenh') || channels.findEventChannel(interaction.guild) || interaction.channel;
       const role = interaction.options.getRole('role');
       const giveaway = ga.createGiveaway({
         guildId: interaction.guild.id,

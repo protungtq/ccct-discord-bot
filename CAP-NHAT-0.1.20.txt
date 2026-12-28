@@ -1,0 +1,11 @@
+Điêu Thuyền 0.1.20 — mapping kênh Discord CCCT mới (28/12/2026)
+- Cổng ✅: #quy-tắc-kênh (nhận cả quy-tac-kenh không dấu/emoji), fallback #noi-quy cũ. Tick ở #chào-đón không phong Quân sĩ.
+- Nhật ký mod/invite/sao lưu/ticket: #quản-trị (ADMINISTRATION), fallback #mod-chat. Chỉ ghi khi kênh riêng tư (@everyone không xem được).
+- Ticket: panel gợi ý đăng ở #báo-cáo-sự-cố (HELP); kênh ticket tạo trong danh mục HELP/ticket.
+- Giveaway: bỏ trống tùy chọn kenh thì đăng vào kênh Sự kiện (tên su-kien/giveaway hoặc kênh trong danh mục SỰ KIỆN VÀ PHÚC LỢI), không có thì kênh hiện tại.
+- /thongbao: bỏ trống kenh thì đăng #tin-mới, không có thì kênh hiện tại.
+- Chào thành viên mới giữ DM riêng (DM khóa -> kênh riêng chao-<tên>), không spam #chào-đón; nội dung chào trỏ #quy-tắc-kênh + #báo-cáo-sự-cố.
+- Lệnh cá nhân ephemeral và /xoachat giữ nguyên như 0.1.19.
+- Nhận diện kênh linh hoạt theo tên chuẩn hóa bỏ dấu (src/channels.js); env VERIFY_CHANNEL_ID/MOD_LOG_CHANNEL_ID vẫn thắng tên kênh.
+Test nội bộ: 35/35 mục đạt.
+Bố vào Botkeep Sync Merge (không Replace, tránh mất data/db.json) rồi Restart.

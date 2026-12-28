@@ -99,7 +99,7 @@ module.exports = {
             ? 'Bạn đã tham gia giveaway này rồi, mỗi người chỉ ghi danh 1 lần nhé.'
             : res.reason === 'thieu-role'
               ? 'Giveaway này chỉ dành cho ' + (ga && ga.roleId ? 'role <@&' + ga.roleId + '>' : 'Quân sĩ trở lên') +
-                '. Ghé kênh nội quy bấm ✅ lên Quân sĩ rồi quay lại nhé!'
+                '. Ghé #quy-tắc-kênh bấm ✅ lên Quân sĩ rồi quay lại nhé!'
               : 'Giveaway này đã kết thúc rồi.';
           return respond(interaction, { content: msg, ephemeral: true });
         }

@@ -12,29 +12,28 @@
 const { ChannelType, PermissionFlagsBits } = require('discord.js');
 const config = require('../config');
 const { findModChannel } = require('../utils');
+const channels = require('../channels');
 
 const WELCOME_TOPIC_PREFIX = 'dieuthuyen-welcome:';
 const WELCOME_CHANNEL_TTL_MS = 48 * 60 * 60 * 1000;
 
-function findChannelByName(guild, re) {
-  return (
-    guild.channels.cache.find((c) => c.isTextBased() && re.test(c.name || '')) || null
-  );
+function findChannelByName(guild, names) {
+  return channels.findByNames(guild, names);
 }
 
 // Nguyên văn nội dung bố chốt; "kênh nội quy"/"kênh hỏi đáp" thay bằng
 // mention kênh thật (bấm vào nhảy thẳng tới) khi tìm thấy trong server.
 function buildWelcomeText(member) {
   const guild = member.guild;
-  const noiQuy = findChannelByName(guild, /(^|-)noi-quy$/);
-  const hoiDap = findChannelByName(guild, /(^|-)(hoi-dap|ho-tro)$/);
+  const noiQuy = findChannelByName(guild, channels.VERIFY_NAMES);
+  const hoiDap = channels.findSupportChannel(guild);
   return (
     '🏯 Chào mừng ' + member.toString() + ' đến với Chủ Công Cứu Thành VTC!!\n' +
     'Bạn đang là **Tân binh** — ghé ' +
-    (noiQuy ? noiQuy.toString() : 'kênh nội quy') +
+    (noiQuy ? noiQuy.toString() : 'kênh quy tắc') +
     ' đọc luật và bấm ✅ xác nhận để được phong **Quân sĩ**, mở toàn bộ kênh nhé.\n' +
     'Thắc mắc gì cứ qua ' +
-    (hoiDap ? hoiDap.toString() : 'kênh hỏi đáp') +
+    (hoiDap ? hoiDap.toString() : 'kênh báo cáo sự cố') +
     ', đội Mưu sĩ trực hỗ trợ mỗi ngày. Chúc bạn cứu thành vui vẻ! 🔥'
   );
 }
@@ -110,7 +109,7 @@ async function deliverWelcomeViaPrivateChannel(member, text) {
   const guild = member.guild;
   let channel = findWelcomeChannel(guild, member.id);
   if (!channel) {
-    const noiQuy = findChannelByName(guild, /(^|-)noi-quy$/);
+    const noiQuy = findChannelByName(guild, channels.VERIFY_NAMES);
     const parentId =
       config.welcomeCategoryId || (noiQuy && noiQuy.parentId) || undefined;
     const overwrites = [

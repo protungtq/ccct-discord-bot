@@ -1,8 +1,9 @@
 'use strict';
 const config = require('../config');
+const channels = require('../channels');
 
 // Cổng xác minh (0.1.13): Đại Kiều/Carl-bot đã gỡ nên Điêu Thuyền là
-// bot duy nhất phong Quân sĩ khi bấm tick ở kênh nội quy.
+// bot duy nhất phong Quân sĩ khi bấm tick ở kênh quy tắc (#quy-tắc-kênh).
 // Bản cũ chỉ khớp đúng tên kênh "noi-quy" không dấu và đúng emoji ✅:
 // kênh thật có dấu (nội-quy), tiền tố emoji (📜-nội-quy) hoặc tick dạng
 // ☑️/✔️ là bot im lặng bỏ qua. Bản này chuẩn hóa tên (bỏ dấu/emoji)
@@ -10,15 +11,7 @@ const config = require('../config');
 // người đã tick từ trước (tick lúc bot offline/khi còn Đại Kiều thì
 // không có sự kiện reaction nào để bot xử lý).
 
-function normalizeName(s) {
-  return String(s || '')
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/đ/g, 'd')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-}
+const normalizeName = channels.normalizeName;
 
 function findRole(guild, id, name) {
   if (!guild || !guild.roles || !guild.roles.cache) return null;
@@ -44,8 +37,7 @@ function findVerifyChannel(guild) {
 function isVerifyChannel(channel) {
   if (!channel) return false;
   if (config.verifyChannelId) return channel.id === config.verifyChannelId;
-  const n = normalizeName(channel.name);
-  return n === 'noi-quy' || n.startsWith('noi-quy-') || n.endsWith('-noi-quy') || n.includes('-noi-quy-');
+  return channels.isVerifyChannelName(channel);
 }
 
 // Mọi dạng "tick xanh" người dùng hay thả; bỏ variation selector khi so.
@@ -100,7 +92,7 @@ async function assignNewbieRole(member) {
   }
 }
 
-// Bấm tick ở kênh nội quy -> phong Quân sĩ, gỡ Tân binh.
+// Bấm tick ở kênh quy tắc (#quy-tắc-kênh) -> phong Quân sĩ, gỡ Tân binh.
 async function applyVerify(member) {
   if (!member || (member.user && member.user.bot)) return false;
   const verified = findRole(member.guild, config.verifiedRoleId, config.verifiedRoleName);
@@ -112,7 +104,7 @@ async function applyVerify(member) {
   const blocked = roleBlockReason(member.guild, verified);
   if (blocked) console.warn('[verify] Phong Quân sĩ có thể kẹt: ' + blocked);
   try {
-    await member.roles.add(verified, 'Điêu Thuyền: đã bấm tick ở nội quy');
+    await member.roles.add(verified, 'Điêu Thuyền: đã bấm tick ở kênh quy tắc');
   } catch (e) {
     console.warn('[verify] Không phong được Quân sĩ cho ' + member.id + ' (mã ' + (e.code || '?') + '): ' + e.message +
       (e.code === 50013 ? ' — thiếu Manage Roles hoặc role bot nằm dưới Quân sĩ' : ''));
@@ -153,7 +145,7 @@ function diagnoseVerify(guild) {
   return { channel, newbie, verified };
 }
 
-// Quét lại lúc khởi động: ai đã tick ở kênh nội quy từ trước (lúc bot
+// Quét lại lúc khởi động: ai đã tick ở kênh quy tắc (#quy-tắc-kênh) từ trước (lúc bot
 // offline hoặc khi Đại Kiều còn giữ cổng) mà chưa có Quân sĩ thì phong
 // luôn, không bắt họ gỡ tick thả lại. Chỉ đọc tin ghim + 20 tin gần nhất.
 async function sweepVerifyReactions(guild) {
@@ -166,8 +158,8 @@ async function sweepVerifyReactions(guild) {
     const recent = await channel.messages.fetch({ limit: 20 }).catch(() => null);
     if (recent) messages.push(...recent.values());
   } catch (e) {
-    console.warn('[verify] Không đọc được kênh nội quy để quét tick cũ (mã ' + (e.code || '?') + '): ' + e.message +
-      ' — bot cần quyền Xem kênh + Đọc lịch sử tin nhắn ở kênh nội quy');
+    console.warn('[verify] Không đọc được kênh quy tắc (#quy-tắc-kênh) để quét tick cũ (mã ' + (e.code || '?') + '): ' + e.message +
+      ' — bot cần quyền Xem kênh + Đọc lịch sử tin nhắn ở kênh quy tắc (#quy-tắc-kênh)');
     return 0;
   }
   const seenMsg = new Set();
