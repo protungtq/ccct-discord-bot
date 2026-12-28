@@ -574,6 +574,108 @@ ok('sao lưu tự động (đúng giờ + chống gửi trùng)');
   ok('/xoachat (lọc đúng người, giữ ghim/hệ thống, bulk + xóa lẻ tin cũ, xác nhận 2 bước)');
 
 
+
+  // Ticket 0.1.21: chi #bao-cao-su-co, kenh rieng HELP, dong + nhat ky quan-tri
+  const tkDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ccct-tk-'));
+  db.file = path.join(tkDir, 'db.json');
+  db.data = { users: {}, giftcodes: [], claims: {}, games: {}, tickets: {}, giftcodeRoles: {}, giveaways: {}, inviteLog: {} };
+  const ticketsSvc = require('../src/services/tickets');
+  const { ChannelType } = require('discord.js');
+  if (!channels.isTicketChannel({ name: '🙋báo-cáo-sự-cố' })) throw new Error('ticket: emoji+dau phai nhan');
+  if (!channels.isTicketChannel({ name: 'bao-cao-su-co' })) throw new Error('ticket: khong dau phai nhan');
+  if (channels.isTicketChannel({ name: 'ho-tro' })) throw new Error('ticket: ho-tro khong duoc la kenh ticket');
+  if (channels.isTicketChannel({ name: 'đại-sảnh-giao-lưu' })) throw new Error('ticket: chat chung khong duoc mo');
+  const tkCreated = [];
+  const tkSent = { panel: [], mod: [] };
+  const mkTkCh = (id, name, extra) => Object.assign({
+    id, name, type: ChannelType.GuildText, isTextBased: () => true,
+    toString: () => '<#' + id + '>',
+    send: async (m) => { tkSent.panel.push(m); },
+  }, extra || {});
+  const helpCat = { id: 'cat-help', name: 'HELP', type: ChannelType.GuildCategory, isTextBased: () => false };
+  const supportCh = mkTkCh('ch-support', '🙋báo-cáo-sự-cố', { parentId: 'cat-help' });
+  const generalCh = mkTkCh('ch-general', 'đại-sảnh-giao-lưu', {});
+  const modCh = mkTkCh('ch-mod', 'quản-trị', {
+    send: async (m) => { tkSent.mod.push(m); },
+    permissionOverwrites: { cache: { get: (id) => id === 'guild1'
+      ? { deny: { has: (f) => f === PermissionFlagsBits.ViewChannel } } : undefined } },
+  });
+  const tkRoles = new Map([
+    ['guild1', { id: 'guild1', name: '@everyone' }],
+    ['r-tt', { id: 'r-tt', name: 'Thừa tướng' }],
+    ['r-ms', { id: 'r-ms', name: '🛡️ Mưu sĩ' }],
+    ['r-qs', { id: 'r-qs', name: 'Quân sĩ' }],
+  ]);
+  const tkChans = [helpCat, supportCh, generalCh, modCh];
+  const tkGuild = {
+    id: 'guild1',
+    roles: { everyone: { id: 'guild1' }, cache: Object.assign(tkRoles, { find: (fn) => [...tkRoles.values()].find(fn) }) },
+    members: { me: { id: 'bot1' } },
+    channels: {
+      cache: Object.assign(new Map(tkChans.map((c) => [c.id, c])), { find: (fn) => tkChans.find(fn) }),
+      create: async (opts) => {
+        const ch = mkTkCh('ch-ticket-1', opts.name, { parentId: opts.parent, _opts: opts,
+          delete: async () => { ch.deleted = true; } });
+        tkCreated.push(ch); tkChans.push(ch);
+        tkGuild.channels.cache.set(ch.id, ch);
+        return ch;
+      },
+    },
+  };
+  const mkTkIx = (channel, userId) => ({
+    guild: tkGuild, channel, channelId: channel.id,
+    user: { id: userId, username: 'mem' + userId, tag: 'mem' + userId + '#1' },
+    member: { permissions: { has: () => false }, roles: { cache: new Map() } },
+    deferred: true, replied: false, ephemeral: true, edits: [],
+    editReply: async function (m) { this.edits.push(m); return m; },
+    followUp: async function (m) { this.edits.push(m); return m; },
+  });
+  // Panel o kenh khac: bi chan ephemeral, khong dang gi
+  const ticketCmd = require('../src/commands/ticket');
+  let tix = mkTkIx(generalCh, 'admin1');
+  tix.member = { permissions: { has: () => true }, roles: { cache: new Map() } };
+  await ticketCmd.execute(tix);
+  if (tkSent.panel.length !== 0 || !JSON.stringify(tix.edits).includes('ch-support'))
+    throw new Error('ticket panel o kenh khac phai bi chan + huong dan sang bao-cao-su-co');
+  // Nut mo ticket o kenh khac (panel cu): bi chan, khong tao kenh
+  tix = mkTkIx(generalCh, 'u-tk');
+  await ticketsSvc.openTicket(tix);
+  if (tkCreated.length !== 0 || !JSON.stringify(tix.edits).includes('ch-support'))
+    throw new Error('nut ticket o kenh khac phai bi chan ephemeral');
+  // Panel dung kenh: dang duoc
+  tix = mkTkIx(supportCh, 'admin1');
+  tix.member = { permissions: { has: () => true }, roles: { cache: new Map() } };
+  await ticketCmd.execute(tix);
+  if (tkSent.panel.length !== 1) throw new Error('panel o bao-cao-su-co phai dang duoc');
+  // Mo ticket dung kenh: kenh rieng trong HELP, chi nguoi mo + Thua tuong/Muu si + bot
+  tix = mkTkIx(supportCh, 'u-tk');
+  await ticketsSvc.openTicket(tix);
+  if (tkCreated.length !== 1) throw new Error('mo ticket dung kenh phai tao 1 kenh');
+  const tkCh = tkCreated[0];
+  if (tkCh._opts.parent !== 'cat-help') throw new Error('kenh ticket phai nam trong HELP');
+  const owIds = tkCh._opts.permissionOverwrites.map((o) => o.id).sort().join(',');
+  if (owIds !== 'bot1,guild1,r-ms,r-tt,u-tk')
+    throw new Error('quyen kenh ticket sai (chi nguoi mo+TT/MS+bot, everyone deny): ' + owIds);
+  const everyoneOw2 = tkCh._opts.permissionOverwrites.find((o) => o.id === 'guild1');
+  if (!everyoneOw2.deny.includes(PermissionFlagsBits.ViewChannel))
+    throw new Error('kenh ticket phai cam @everyone xem');
+  if (!db.data.tickets[tkCh.id]) throw new Error('ticket phai luu db');
+  if (tkSent.mod.length !== 1 || !JSON.stringify(tkSent.mod[0]).includes('Ticket mới'))
+    throw new Error('mo ticket phai ghi nhat ky quan-tri rieng tu');
+  // Nguoi la khong dong duoc; nguoi mo dong duoc + nhat ky
+  let cix = mkTkIx(tkCh, 'u-la');
+  cix.deferred = true; cix.ephemeral = true;
+  await ticketsSvc.closeTicket(cix);
+  if (!db.data.tickets[tkCh.id]) throw new Error('nguoi la khong duoc dong ticket');
+  cix = mkTkIx(tkCh, 'u-tk');
+  cix.deferred = true; cix.ephemeral = false;
+  await ticketsSvc.closeTicket(cix);
+  if (db.data.tickets[tkCh.id]) throw new Error('nguoi mo dong ticket phai xoa db');
+  if (tkSent.mod.length !== 2 || !JSON.stringify(tkSent.mod[1]).includes('đã đóng'))
+    throw new Error('dong ticket phai ghi nhat ky quan-tri');
+  ok('ticket 0.1.21 (chi bao-cao-su-co, panel/nut kenh khac bi chan ephemeral, kenh rieng HELP TT/MS, dong+nhat ky quan-tri)');
+  fs.rmSync(tkDir, { recursive: true, force: true });
+
   // 0.1.19: lệnh cá nhân/admin trả lời riêng tư, defer ephemeral ngay từ đầu
   const privCmds = ['diemdanh', 'rank', 'top', 'moiban', 'giftcode', 'trogiup',
     'xoachat', 'giveaway', 'ticket', 'thongbao', 'saoluu'];

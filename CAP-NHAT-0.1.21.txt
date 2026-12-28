@@ -1,0 +1,9 @@
+Điêu Thuyền 0.1.21 — ticket chỉ ở #🙋báo-cáo-sự-cố (28/12/2026)
+- /ticket panel chỉ đăng được ở #🙋báo-cáo-sự-cố (nhận tên có emoji/không dấu); gõ ở kênh khác bot trả riêng tư hướng dẫn qua đúng kênh, không đăng panel.
+- Nút Mở ticket chỉ hoạt động từ panel ở #báo-cáo-sự-cố; panel cũ ở kênh khác bấm vào cũng nhận hướng dẫn ephemeral, không tạo ticket.
+- Kênh ticket tạo riêng tư trong danh mục HELP: chỉ người mở + Thừa tướng/Mưu sĩ + Điêu Thuyền thấy; @everyone bị cấm xem.
+- Đóng ticket bằng nút trong kênh (chỉ người mở hoặc Thừa tướng/Mưu sĩ/admin), nhật ký mở/đóng vào #quản-trị riêng tư, không ping.
+- Nhật ký mod siết thật: #quản-trị không riêng tư (@everyone còn xem được) thì bot không ghi nhật ký.
+- Env tùy chọn TICKET_CHANNEL_ID ghi đè kênh ticket theo ID; trống = tự nhận theo tên.
+Test nội bộ: 36/36 mục đạt.
+Bố vào Botkeep Sync Merge (không Replace, tránh mất data/db.json) rồi Restart, vào #🙋báo-cáo-sự-cố gõ /ticket panel, test mở/đóng ticket đạt rồi mới gỡ Tickets v2.

@@ -1,4 +1,4 @@
-# Bot Discord CCCT — v0.1.20
+# Bot Discord CCCT — v0.1.21
 
 Bot discord.js nhiều chức năng cho cộng đồng CCCT, viết dạng module: mỗi tính năng một file trong `src/commands` / `src/events`, dữ liệu lưu file JSON (`data/db.json`).
 
@@ -11,7 +11,7 @@ Bot discord.js nhiều chức năng cho cộng đồng CCCT, viết dạng modul
 | Bảng xếp hạng | `/top` — chọn XP / lượt mời / điểm danh |
 | Đếm lượt mời | Tự động: member vào qua link mời của ai thì người đó +1; rời server thì -1 |
 | Giftcode | Admin nạp mã `/giftcode them`; member nhận `/giftcode nhan` hoặc nút bấm từ `/giftcode panel` — mỗi người 1 mã/chiến dịch, chống nhận trùng. **Phát chặt theo role:** admin `/giftcode khoa` đặt role được nhận cho chiến dịch (tối đa 3 role, cần 1 trong các role là đủ), `/giftcode mokhoa` mở lại cho mọi người; chiến dịch không khóa thì ai cũng nhận được |
-| Ticket hỗ trợ/partner | Admin đăng `/ticket panel` ở #báo-cáo-sự-cố; member bấm nút mở kênh riêng với BQT, đóng bằng nút trong kênh |
+| Ticket hỗ trợ/partner | Chỉ ở #🙋báo-cáo-sự-cố: admin `/ticket panel` đăng panel (kênh khác bị chặn), member bấm nút mở kênh riêng trong danh mục HELP (chỉ người mở + Thừa tướng/Mưu sĩ + bot thấy), đóng bằng nút, nhật ký #quản-trị riêng tư. Panel/nút ở kênh khác trả hướng dẫn ephemeral sang #báo-cáo-sự-cố |
 | Mini game đoán số | Admin `/doanso batdau`; member chat số để đoán, bot gợi ý lớn/nhỏ, đoán đúng +100 XP |
 | Quay thưởng | Admin `/quay` — random từ tập người điểm danh hôm nay hoặc toàn bộ thành viên |
 | Thông báo | Admin `/thongbao` — đăng embed thông báo |
@@ -65,7 +65,7 @@ Chạy trên VPS Linux rẻ (Ubuntu) là ổn định nhất; chạy trên PC c�
 
 Repo này chứa code nguồn để nền tảng host tự `npm install` rồi chạy `npm start`:
 - Nối repo này vào nền tảng (Deploy from GitHub), chọn profile Discord bot / Node.js.
-- Điền biến môi trường trên nền tảng (không commit file `.env` vào repo): `DISCORD_TOKEN`, `CLIENT_ID`, `GUILD_ID` (để trống = đăng ký lệnh toàn cục), `WELCOME_LOG_CHANNEL_ID` (kênh riêng admin, trống = tự tìm #quản-trị), `MOD_LOG_CHANNEL_ID`, `TICKET_CATEGORY_ID`, `LINK_FILTER`, `ADMIN_ROLES`.
+- Điền biến môi trường trên nền tảng (không commit file `.env` vào repo): `DISCORD_TOKEN`, `CLIENT_ID`, `GUILD_ID` (để trống = đăng ký lệnh toàn cục), `WELCOME_LOG_CHANNEL_ID` (kênh riêng admin, trống = tự tìm #quản-trị), `MOD_LOG_CHANNEL_ID`, `TICKET_CATEGORY_ID`, `TICKET_CHANNEL_ID` (trống = tự nhận #🙋báo-cáo-sự-cố), `LINK_FILTER`, `ADMIN_ROLES`.
 - Lệnh slash đã đăng ký lên Discord từ lần deploy trước nên không cần chạy `npm run deploy` lại, trừ khi thêm/sửa lệnh.
 - Dữ liệu (`data/db.json`) không nằm trong repo — copy file này từ máy đang chạy sang nền tảng khi chuyển host, và đừng chạy 2 bot cùng 1 token cùng lúc.
 

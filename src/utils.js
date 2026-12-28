@@ -1,5 +1,5 @@
 'use strict';
-const { EmbedBuilder } = require('discord.js');
+const { EmbedBuilder, PermissionFlagsBits } = require('discord.js');
 const config = require('./config');
 const channels = require('./channels');
 
@@ -35,9 +35,22 @@ function embed(title, description, color) {
   if (description) e.setDescription(description);
   return e;
 }
+// Kênh riêng tư = @everyone bị cấm Xem kênh trong overwrites của kênh.
+function isPrivateChannel(guild, ch) {
+  if (!guild || !ch || !ch.permissionOverwrites || !ch.permissionOverwrites.cache) return false;
+  const everyoneId = (guild.roles && guild.roles.everyone && guild.roles.everyone.id) || guild.id;
+  const ow = ch.permissionOverwrites.cache.get(everyoneId) ||
+    (everyoneId !== guild.id ? ch.permissionOverwrites.cache.get(guild.id) : undefined);
+  return Boolean(ow && ow.deny && typeof ow.deny.has === 'function' &&
+    ow.deny.has(PermissionFlagsBits.ViewChannel));
+}
 function modLog(guild, text) {
   const ch = findModChannel(guild);
-  if (ch) ch.send(text).catch(() => {});
+  // Nhật ký chỉ vào #quản-trị riêng tư, không ping ai (0.1.21 siết thật:
+  // trước đây chỉ ghi chú, code vẫn gửi cả khi kênh công khai).
+  if (!ch || !isPrivateChannel(guild, ch)) return false;
+  ch.send({ content: text, allowedMentions: { parse: [] } }).catch(() => {});
+  return true;
 }
 // Tìm kênh nhật ký admin: ưu tiên MOD_LOG_CHANNEL_ID, rồi #quản-trị
 // (ADMINISTRATION, 0.1.20), fallback #mod-chat cũ.
@@ -91,4 +104,4 @@ async function respond(interaction, payload) {
   return interaction.reply(withEphemeralFlag(data, wantEphemeral));
 }
 
-module.exports = { todayVN, dateVN, levelFromXp, xpForNextLevel, isAdmin, embed, modLog, findModChannel, respond };
+module.exports = { todayVN, dateVN, levelFromXp, xpForNextLevel, isAdmin, embed, modLog, findModChannel, isPrivateChannel, respond };

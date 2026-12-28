@@ -16,6 +16,8 @@ module.exports = {
   welcomeCategoryId: process.env.WELCOME_CATEGORY_ID || '',
   modLogChannelId: process.env.MOD_LOG_CHANNEL_ID || '',
   ticketCategoryId: process.env.TICKET_CATEGORY_ID || '',
+  // Kênh ticket duy nhất (0.1.21): trống = tự nhận #🙋báo-cáo-sự-cố theo tên.
+  ticketChannelId: process.env.TICKET_CHANNEL_ID || '',
   // Cổng xác minh (gom bot 0.1.9): mặc định khớp server CCCT, ghi đè bằng env khi cần
   verifyChannelId: process.env.VERIFY_CHANNEL_ID || '',
   verifyEmoji: process.env.VERIFY_EMOJI || '✅',

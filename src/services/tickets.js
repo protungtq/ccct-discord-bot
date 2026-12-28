@@ -1,4 +1,5 @@
 'use strict';
+// Ticket Dieu Thuyen 0.1.21: CHI hoat dong trong #bao-cao-su-co.
 const {
   ActionRowBuilder,
   ButtonBuilder,
@@ -8,24 +9,77 @@ const {
 } = require('discord.js');
 const db = require('../database');
 const config = require('../config');
-const { embed, modLog, respond } = require('../utils');
+const { embed, isAdmin, modLog, respond } = require('../utils');
 const channels = require('../channels');
 
-function staffOverwrites(guild) {
-  const list = [];
-  for (const name of config.adminRoles) {
-    const role = guild.roles.cache.find((r) => r.name === name);
-    if (role) {
-      list.push({
-        id: role.id,
-        allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages],
-      });
-    }
-  }
-  return list;
-}
+const STAFF_ROLE_NAMES = ['thua-tuong', 'muu-si'];
 
+function ticketChannel(guild) {
+  return channels.findById(guild, config.ticketChannelId) ||
+    channels.findTicketChannel(guild);
+}
+function isTicketChannel(interaction) {
+  const ch = interaction && interaction.channel;
+  if (!ch) return false;
+  if (config.ticketChannelId) return ch.id === config.ticketChannelId;
+  return channels.isTicketChannel(ch);
+}
+function guideText(guild) {
+  const target = ticketChannel(guild);
+  return 'Ticket chỉ mở ở ' + (target ? '<#' + target.id + '>' : '#🙋báo-cáo-sự-cố') +
+    ' thôi bạn nhé. Qua kênh đó bấm nút **Mở ticket hỗ trợ** giúp mình.';
+}
+async function rejectWrongChannel(interaction) {
+  return respond(interaction, { content: guideText(interaction.guild), ephemeral: true });
+}
+function staffRoles(guild) {
+  const cache = guild && guild.roles && guild.roles.cache;
+  if (!cache) return [];
+  const all = typeof cache.values === 'function' ? [...cache.values()] : [];
+  return all.filter((r) => STAFF_ROLE_NAMES.some((n) => {
+    const name = channels.normalizeName(r.name);
+    return name === n || name.endsWith('-' + n);
+  }));
+}
+function staffOverwrites(guild) {
+  return staffRoles(guild).map((role) => ({
+    id: role.id,
+    allow: [
+      PermissionFlagsBits.ViewChannel,
+      PermissionFlagsBits.SendMessages,
+      PermissionFlagsBits.ReadMessageHistory,
+    ],
+  }));
+}
+function isStaff(member) {
+  if (!member) return false;
+  if (isAdmin(member)) return true;
+  const cache = member.roles && member.roles.cache;
+  if (!cache) return false;
+  const roles = typeof cache.values === 'function' ? [...cache.values()] : [];
+  return roles.some((r) => STAFF_ROLE_NAMES.includes(channels.normalizeName(r.name)));
+}
+function findHelpCategory(guild) {
+  const cache = guild.channels.cache;
+  const all = typeof cache.values === 'function' ? [...cache.values()] : [];
+  if (config.ticketCategoryId) {
+    const byId = cache.get(config.ticketCategoryId);
+    if (byId) return byId;
+  }
+  const help = all.find((c) => c.type === ChannelType.GuildCategory &&
+    channels.normalizeName(c.name) === 'help');
+  if (help) return help;
+  const support = ticketChannel(guild);
+  if (support && support.parentId) {
+    const parent = cache.get(support.parentId);
+    if (parent) return parent;
+  }
+  if (support && support.parent) return support.parent;
+  return all.find((c) => c.type === ChannelType.GuildCategory &&
+    /ticket|help|ho-tro/.test(channels.normalizeName(c.name))) || null;
+}
 async function openTicket(interaction) {
+  if (!isTicketChannel(interaction)) return rejectWrongChannel(interaction);
   const existing = Object.entries(db.data.tickets).find(
     ([, t]) => t.userId === interaction.user.id
   );
@@ -36,15 +90,10 @@ async function openTicket(interaction) {
     });
   }
   const guild = interaction.guild;
-  let category = config.ticketCategoryId
-    ? guild.channels.cache.get(config.ticketCategoryId)
-    : guild.channels.cache.find(
-        (c) => c.type === ChannelType.GuildCategory &&
-          /ticket|help|ho-tro/.test(channels.normalizeName(c.name))
-      );
+  let category = findHelpCategory(guild);
   if (!category) {
     category = await guild.channels.create({
-      name: 'Tickets',
+      name: 'HELP',
       type: ChannelType.GuildCategory,
     });
   }
@@ -56,11 +105,22 @@ async function openTicket(interaction) {
       { id: guild.id, deny: [PermissionFlagsBits.ViewChannel] },
       {
         id: interaction.user.id,
-        allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages],
+        allow: [
+          PermissionFlagsBits.ViewChannel,
+          PermissionFlagsBits.SendMessages,
+          PermissionFlagsBits.ReadMessageHistory,
+          PermissionFlagsBits.AttachFiles,
+        ],
       },
       {
         id: guild.members.me.id,
-        allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages],
+        allow: [
+          PermissionFlagsBits.ViewChannel,
+          PermissionFlagsBits.SendMessages,
+          PermissionFlagsBits.ReadMessageHistory,
+          PermissionFlagsBits.ManageChannels,
+          PermissionFlagsBits.ManageMessages,
+        ],
       },
       ...staffOverwrites(guild),
     ],
@@ -90,11 +150,16 @@ async function openTicket(interaction) {
     ephemeral: true,
   });
 }
-
 async function closeTicket(interaction) {
   const info = db.data.tickets[interaction.channelId];
   if (!info) {
     return respond(interaction, { content: 'Đây không phải kênh ticket.', ephemeral: true });
+  }
+  if (interaction.user.id !== info.userId && !isStaff(interaction.member)) {
+    return respond(interaction, {
+      content: 'Chỉ người mở ticket hoặc Thừa tướng/Mưu sĩ mới đóng được ticket này.',
+      ephemeral: true,
+    });
   }
   delete db.data.tickets[interaction.channelId];
   db.save();
@@ -105,7 +170,6 @@ async function closeTicket(interaction) {
   await respond(interaction, 'Ticket sẽ đóng sau 5 giây. Cảm ơn bạn!');
   setTimeout(() => interaction.channel.delete().catch(() => {}), 5000);
 }
-
 function panel() {
   const row = new ActionRowBuilder().addComponents(
     new ButtonBuilder()
@@ -124,5 +188,7 @@ function panel() {
     components: [row],
   };
 }
-
-module.exports = { openTicket, closeTicket, panel };
+module.exports = {
+  openTicket, closeTicket, panel,
+  isTicketChannel, ticketChannel, guideText, rejectWrongChannel, staffRoles, findHelpCategory,
+};

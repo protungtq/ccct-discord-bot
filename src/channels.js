@@ -1,5 +1,5 @@
 'use strict';
-// Mapping kênh Discord CCCT (0.1.20, cấu trúc bố chỉnh 28/12/2026).
+// Mapping kênh Discord CCCT (0.1.21, cấu trúc bố chỉnh 28/12/2026).
 // Nhận diện linh hoạt theo tên chuẩn hóa bỏ dấu/emoji, giữ tên cũ làm
 // fallback để đổi tên kênh không gãy bot. Env *_CHANNEL_ID vẫn thắng.
 function normalizeName(s) {
@@ -47,9 +47,14 @@ const isVerifyChannelName = (c) => nameMatches(c, VERIFY_NAMES);
 // Nhật ký mod/invite/sao lưu/ticket: #quản-trị (ADMINISTRATION), fallback mod-chat.
 const MOD_NAMES = ['quan-tri', 'mod-chat', 'mod-log', 'admin-log'];
 const findModChannelByName = (g) => findByNames(g, MOD_NAMES);
-// Hỗ trợ/ticket: panel gợi ý #báo-cáo-sự-cố (HELP), fallback ho-tro/hoi-dap.
+// Hỗ trợ chung (chào DM trỏ tới): #báo-cáo-sự-cố (HELP), fallback ho-tro/hoi-dap.
 const SUPPORT_NAMES = ['bao-cao-su-co', 'ho-tro', 'hoi-dap', 'van-de-thuong-gap'];
 const findSupportChannel = (g) => findByNames(g, SUPPORT_NAMES);
+// Ticket 0.1.21: CHỈ #🙋báo-cáo-sự-cố (emoji/dấu tùy ý, chuẩn hóa bỏ dấu).
+// Không fallback ho-tro/hoi-dap: panel + nút mở ticket ở kênh khác bị chặn.
+const TICKET_NAMES = ['bao-cao-su-co'];
+const isTicketChannel = (c) => Boolean(c) && normalizeName(c.name) === 'bao-cao-su-co';
+const findTicketChannel = (g) => findByNames(g, TICKET_NAMES);
 // Sự kiện/giveaway: kênh tên sự kiện/giveaway, hoặc kênh text đầu tiên
 // trong danh mục SỰ KIỆN VÀ PHÚC LỢI; không có thì null (dùng kênh hiện tại).
 function findEventChannel(guild) {
@@ -68,4 +73,4 @@ function findEventChannel(guild) {
 const findNewsChannel = (g) => findByNames(g, ['tin-moi', 'thong-bao']);
 module.exports = { normalizeName, nameMatches, findByNames, findById,
   VERIFY_NAMES, isVerifyChannelName, MOD_NAMES, findModChannelByName,
-  SUPPORT_NAMES, findSupportChannel, findEventChannel, findNewsChannel };
+  SUPPORT_NAMES, findSupportChannel, TICKET_NAMES, isTicketChannel, findTicketChannel, findEventChannel, findNewsChannel };
