@@ -1,4 +1,4 @@
-# Bot Discord CCCT — v0.1.24
+# Bot Discord CCCT — v0.1.25
 
 Bot discord.js nhiều chức năng cho cộng đồng CCCT, viết dạng module: mỗi tính năng một file trong `src/commands` / `src/events`, dữ liệu lưu file JSON (`data/db.json`).
 
@@ -13,7 +13,7 @@ Bot discord.js nhiều chức năng cho cộng đồng CCCT, viết dạng modul
 | Giftcode | Admin nạp mã `/giftcode them`; member nhận `/giftcode nhan` hoặc nút bấm từ `/giftcode panel` — mỗi người 1 mã/chiến dịch, chống nhận trùng. **Phát chặt theo role:** admin `/giftcode khoa` đặt role được nhận cho chiến dịch (tối đa 3 role, cần 1 trong các role là đủ), `/giftcode mokhoa` mở lại cho mọi người; chiến dịch không khóa thì ai cũng nhận được |
 | Ticket hỗ trợ/partner | Chỉ ở #🙋báo-cáo-sự-cố: admin `/ticket panel` đăng panel (kênh khác bị chặn), member bấm nút mở kênh riêng trong danh mục HELP (chỉ người mở + Thừa tướng/Mưu sĩ + bot thấy), đóng bằng nút, nhật ký #quản-trị riêng tư. Panel/nút ở kênh khác trả hướng dẫn ephemeral sang #báo-cáo-sự-cố |
 | Mini game đoán số | Admin `/doanso batdau`; member chat số để đoán, bot gợi ý lớn/nhỏ, đoán đúng +100 XP |
-| Mini game đoán tướng Tam Quốc | Admin `/doantuong batdau` mở ván random 1 tướng trong danh sách 252 tướng; member chat tên tướng để đoán (hoa/thường, có dấu/không dấu đều được, tên nằm trong câu như "Phan Chương thì sao" / "Phan Chương đúng không?" vẫn tính đúng, phải đúng chính tả; câu dài/link không chứa đáp án bị bỏ qua), đoán sai lần 1 gợi ý chữ cái đầu, sai lần 2 gợi ý số từ, các lần sau nhắc lại cả 2 gợi ý, đoán đúng tự đóng ván +100 XP; `/doantuong ketthuc` hủy ván và công bố đáp án |
+| Mini game đoán tướng Tam Quốc | Admin `/doantuong batdau` mở ván random 1 tướng trong danh sách 252 tướng; member chat tên tướng để đoán (hoa/thường, có dấu/không dấu đều được, tên nằm trong câu như "Phan Chương thì sao" / "Phan Chương đúng không?" vẫn tính đúng, phải đúng chính tả; câu dài/link không chứa đáp án bị bỏ qua), đoán sai lần 1 gợi ý chữ cái đầu, sai lần 2 gợi ý số từ, các lần sau nhắc lại cả 2 gợi ý, mỗi ván tối đa 10 lượt đoán sai (hiển thị số lượt còn lại sau mỗi lần sai, hết 10 lượt tự kết thúc ván và công bố đáp án), đoán đúng tự đóng ván +100 XP; `/doantuong ketthuc` hủy ván và công bố đáp án |
 | Quay thưởng | Admin `/quay` — random từ tập người điểm danh hôm nay hoặc toàn bộ thành viên |
 | Thông báo | Admin `/thongbao` — đăng embed thông báo |
 | Welcome | Chào member mới qua DM riêng; DM bị khóa thì tự tạo kênh riêng chỉ member đó + admin thấy (tự xóa khi lên Quân sĩ), nhật ký im lặng kênh admin, không đăng chat chung |

@@ -126,6 +126,9 @@ function hintForWrongCount(name, wrongCount) {
   return letter + '. ' + words + '.';
 }
 
+// 0.1.25: mỗi ván tối đa 10 lượt đoán sai, hết lượt tự kết thúc.
+const MAX_WRONG = 10;
+
 function pickRandom(exclude) {
   const pool = exclude ? GENERALS.filter((g) => g !== exclude) : GENERALS;
   return pool[Math.floor(Math.random() * pool.length)];
@@ -133,6 +136,7 @@ function pickRandom(exclude) {
 
 module.exports = {
   GENERALS,
+  MAX_WRONG,
   normalizeName,
   isCorrectGuess,
   containsCorrectGuess,

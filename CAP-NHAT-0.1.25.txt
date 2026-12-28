@@ -1,0 +1,6 @@
+Điêu Thuyền 0.1.25 — đoán tướng tối đa 10 lượt đoán mỗi ván (28/12/2026)
+
+- Mỗi ván Đoán tướng Tam Quốc tối đa 10 lượt đoán sai; sau mỗi lần sai bot hiển thị số lượt còn lại.
+- Hết 10 lượt chưa ai đoán đúng: ván tự kết thúc và công bố đáp án.
+- Gợi ý giữ nguyên: sai lần 1 chữ cái đầu, sai lần 2 số từ, các lần sau nhắc lại cả 2 gợi ý.
+- Bố: Botkeep Sync Merge (không Replace) -> Restart, log hiện 0.1.25.

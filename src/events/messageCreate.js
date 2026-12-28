@@ -87,10 +87,31 @@ module.exports = {
         });
       } else {
         game.wrongCount = (game.wrongCount || 0) + 1;
-        db.save();
-        await message
-          .reply('Chưa đúng rồi! ' + doantuong.hintForWrongCount(game.answer, game.wrongCount))
-          .catch(() => {});
+        const remaining = doantuong.MAX_WRONG - game.wrongCount;
+        if (remaining <= 0) {
+          // 0.1.25: hết 10 lượt đoán sai -> tự kết thúc ván, công bố đáp án.
+          const answer = game.answer;
+          delete db.data.games[message.channelId];
+          db.save();
+          await message.channel.send({
+            embeds: [
+              embed(
+                'Đoán tướng: hết lượt!',
+                'Đã hết **' + doantuong.MAX_WRONG + ' lượt đoán** mà chưa ai đoán đúng. ' +
+                  'Đáp án là vị tướng **' + answer + '**. Ván chơi kết thúc.',
+                0xef4444
+              ),
+            ],
+          });
+        } else {
+          db.save();
+          await message
+            .reply(
+              'Chưa đúng rồi! ' + doantuong.hintForWrongCount(game.answer, game.wrongCount) +
+                ' Còn **' + remaining + ' lượt đoán**.'
+            )
+            .catch(() => {});
+        }
       }
       return;
     }

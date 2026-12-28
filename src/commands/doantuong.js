@@ -52,7 +52,8 @@ module.exports = {
             'Bot đã chọn ngẫu nhiên **1 vị tướng Tam Quốc**. Chat **tên tướng** vào kênh này để đoán ' +
               '(chấp nhận chữ hoa/thường, có dấu hoặc không dấu, tên nằm trong câu như "… thì sao?" ' +
               'vẫn tính, nhưng phải đúng chính tả).\n' +
-              'Đoán sai sẽ lần lượt nhận 2 gợi ý: chữ cái đầu và số từ. Đoán đúng nhận **100 XP**!',
+              'Đoán sai sẽ lần lượt nhận 2 gợi ý: chữ cái đầu và số từ. Mỗi ván tối đa **10 lượt đoán sai**, ' +
+              'hết lượt ván tự kết thúc và công bố đáp án. Đoán đúng nhận **100 XP**!',
             0xf59e0b
           ),
         ],

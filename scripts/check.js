@@ -796,6 +796,26 @@ ok('sao lưu tự động (đúng giờ + chống gửi trùng)');
   if (sent.length !== 2 || !JSON.stringify(sent[1]).includes('Phan Chương'))
     throw new Error('thang bang cau phai cong bo dap an cong khai');
 
+  // 0.1.25: tối đa 10 lượt đoán sai, hiện lượt còn lại, hết lượt tự đóng + công bố đáp án
+  if (dt.MAX_WRONG !== 10) throw new Error('MAX_WRONG phai la 10');
+  db.data.games['c-dt'] = { type: 'doantuong', answer: 'Gia Cát Lượng', wrongCount: 0, guesses: [], startedBy: 'admin', startedAt: Date.now() };
+  db.save();
+  const wrongNames = ['Tào Tháo','Lưu Bị','Quan Vũ','Trương Phi','Triệu Vân','Mã Siêu','Hoàng Trung','Bàng Thống','Pháp Chính','Từ Thứ'];
+  const repliesBefore = replies.length, sentBefore = sent.length;
+  for (let i = 0; i < 9; i++) await msgCreate.execute(mkDtMsg('w' + i, wrongNames[i]));
+  if (!db.data.games['c-dt'] || db.data.games['c-dt'].wrongCount !== 9)
+    throw new Error('9 luot sai van phai con choi');
+  if (!replies[replies.length - 1].includes('Còn **1 lượt đoán**'))
+    throw new Error('phai hien so luot con lai: ' + replies[replies.length - 1]);
+  if (!replies[repliesBefore].includes('Còn **9 lượt đoán**') || !replies[repliesBefore].includes('chữ **G**'))
+    throw new Error('sai lan 1 phai goi y + con 9 luot: ' + replies[repliesBefore]);
+  await msgCreate.execute(mkDtMsg('w9', wrongNames[9]));
+  if (db.data.games['c-dt']) throw new Error('het 10 luot sai phai tu ket thuc van');
+  if (sent.length !== sentBefore + 1 || !JSON.stringify(sent[sent.length - 1]).includes('hết lượt') ||
+      !JSON.stringify(sent[sent.length - 1]).includes('Gia Cát Lượng'))
+    throw new Error('het luot phai cong bo dap an cong khai');
+  if (replies.length !== repliesBefore + 9) throw new Error('luot sai thu 10 khong reply goi y nua');
+
   const doantuongCmd = require('../src/commands/doantuong.js');
   if (doantuongCmd.deferEphemeral({ member: adminMember, channelId: 'c-trong', options: { getSubcommand: () => 'batdau' } }) !== false)
     throw new Error('doantuong batdau: thong bao van cong khai');
@@ -804,7 +824,7 @@ ok('sao lưu tự động (đúng giờ + chống gửi trùng)');
   if (doantuongCmd.deferEphemeral({ member: null, channelId: 'c', options: { getSubcommand: () => 'batdau' } }) !== true)
     throw new Error('doantuong khong phai admin: rieng tu');
   fs.rmSync(dtDir, { recursive: true, force: true });
-  ok('đoán tướng 0.1.24 (' + dt.GENERALS.length + ' tướng, không dấu/hoa thường/dính chữ, tên trong câu vẫn tính đúng, sai chính tả/dính chữ bị loại, câu dài/link không đáp án bỏ qua, gợi ý chữ cái đầu -> số từ -> nhắc lại cả hai, đoán trùng bỏ qua, đúng đóng ván +100 XP)');
+  ok('đoán tướng 0.1.25 (tối đa 10 lượt sai, hiện lượt còn lại, hết lượt tự kết thúc + công bố đáp án; ' + dt.GENERALS.length + ' tướng, không dấu/hoa thường/dính chữ, tên trong câu vẫn tính đúng, sai chính tả/dính chữ bị loại, câu dài/link không đáp án bỏ qua, gợi ý chữ cái đầu -> số từ -> nhắc lại cả hai, đoán trùng bỏ qua, đúng đóng ván +100 XP)');
 
   console.log('\nTẤT CẢ ' + pass + ' MỤC KIỂM TRA ĐỀU QUA');
 })().catch((e) => { console.error(e); process.exit(1); });
