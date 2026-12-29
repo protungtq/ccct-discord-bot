@@ -1,0 +1,7 @@
+Điêu Thuyền 0.1.27 (29/12/2026) — giữ nguyên tính năng cũ, giảm rác Đoán tướng
+
+- Đoán sai: chỉ thả reaction ❌, không rep từng comment nữa.
+- Người chịu thua đầu tiên: chỉ thả 🏳️; đủ 2 người khác nhau mới công bố đáp án.
+- Chỉ thông báo khi đoán đúng, chịu thua đủ 2 người, hoặc hết 10 lượt.
+- Gợi ý chữ cái đầu + số từ hiện ngay trong tin mở ván.
+- Bố: Botkeep Sync Merge (không Replace) -> Restart, log hiện 0.1.27.

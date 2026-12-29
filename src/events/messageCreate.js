@@ -59,8 +59,9 @@ module.exports = {
         db.save();
         await message.channel.send({ embeds: [embed('Đoán tướng: chịu thua!', 'Đã có **2 người chịu thua**. Đáp án là vị tướng **' + answer + '**. Ván chơi kết thúc.', 0xef4444)] });
       } else {
+        // 0.1.27: người chịu thua đầu tiên chỉ thả reaction, không rep gây rác.
         db.save();
-        await message.reply('Đã ghi nhận **1 người chịu thua**. Cần thêm **1 người khác** bình luận "chịu thua" nữa để đóng ván và công bố đáp án.').catch(() => {});
+        await message.react('🏳️').catch(() => {});
       }
       return;
     }
@@ -120,13 +121,10 @@ module.exports = {
             ],
           });
         } else {
+          // 0.1.27: đoán sai chỉ thả ❌, không rep từng comment gây rác.
+          // Gợi ý chữ cái đầu + số từ đã hiện ngay trong tin mở ván.
           db.save();
-          await message
-            .reply(
-              'Chưa đúng rồi! ' + doantuong.hintForWrongCount(game.answer, game.wrongCount) +
-                ' Còn **' + remaining + ' lượt đoán**.'
-            )
-            .catch(() => {});
+          await message.react('❌').catch(() => {});
         }
       }
       return;

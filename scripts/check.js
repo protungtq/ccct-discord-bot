@@ -767,21 +767,22 @@ ok('sao lưu tự động (đúng giờ + chống gửi trùng)');
   const msgCreate = require('../src/events/messageCreate');
   const replies = [];
   const sent = [];
+  const reactions = [];
   const mkDtMsg = (uid, content) => ({
     author: { bot: false, id: uid, tag: uid + '#1', toString: () => '<@' + uid + '>' },
     guild: { id: 'g-dt' }, channelId: 'c-dt', content, member: null,
     channel: { send: async (x) => { sent.push(x); } },
     reply: async (x) => { replies.push(x); },
+    react: async (x) => { reactions.push(x); },
   });
   await msgCreate.execute(mkDtMsg('u1', 'Tào Tháo'));
-  if (replies.length !== 1 || !replies[0].includes('chữ **G**')) throw new Error('sai lan 1 phai goi y chu cai dau');
+  if (replies.length !== 0 || reactions.length !== 1 || reactions[0] !== '❌') throw new Error('0.1.27 sai chi tha ❌ khong rep');
   await msgCreate.execute(mkDtMsg('u2', 'tao thao')); // đoán trùng (không dấu) -> bỏ qua
-  if (replies.length !== 1 || db.data.games['c-dt'].wrongCount !== 1) throw new Error('doan trung khong duoc tinh luot sai');
+  if (replies.length !== 0 || reactions.length !== 1 || db.data.games['c-dt'].wrongCount !== 1) throw new Error('doan trung khong duoc tinh luot sai');
   await msgCreate.execute(mkDtMsg('u2', 'Lưu Bị'));
-  if (replies.length !== 2 || !replies[1].includes('**3 từ**')) throw new Error('sai lan 2 phai goi y so tu');
+  if (replies.length !== 0 || reactions.length !== 2) throw new Error('0.1.27 sai lan 2 chi tha ❌');
   await msgCreate.execute(mkDtMsg('u3', 'Quan Vũ'));
-  if (replies.length !== 3 || !replies[2].includes('chữ **G**') || !replies[2].includes('**3 từ**'))
-    throw new Error('sai lan 3 phai nhac lai ca hai goi y');
+  if (replies.length !== 0 || reactions.length !== 3) throw new Error('0.1.27 sai lan 3 chi tha ❌');
   await msgCreate.execute(mkDtMsg('u4', 'gia cat luong')); // đúng, không dấu
   if (db.data.games['c-dt']) throw new Error('doan dung phai tu dong van');
   if (!db.data.users.u4 || db.data.users.u4.xp !== 100) throw new Error('doan dung phai +100 XP');
@@ -793,7 +794,7 @@ ok('sao lưu tự động (đúng giờ + chống gửi trùng)');
   db.save();
   await msgCreate.execute(mkDtMsg('u5', 'anh em oi van nay kho qua nhi'));
   await msgCreate.execute(mkDtMsg('u6', 'https://example.com/abc'));
-  if (replies.length !== 3 || !db.data.games['c-dt'] || db.data.games['c-dt'].wrongCount !== 0)
+  if (replies.length !== 0 || !db.data.games['c-dt'] || db.data.games['c-dt'].wrongCount !== 0)
     throw new Error('cau dai/link khong dap an phai bo qua, khong tinh luot sai');
   await msgCreate.execute(mkDtMsg('u7', 'Phan Chương đúng không?'));
   if (db.data.games['c-dt']) throw new Error('ten trong cau dung phai tu dong van');
@@ -810,16 +811,13 @@ ok('sao lưu tự động (đúng giờ + chống gửi trùng)');
   for (let i = 0; i < 9; i++) await msgCreate.execute(mkDtMsg('w' + i, wrongNames[i]));
   if (!db.data.games['c-dt'] || db.data.games['c-dt'].wrongCount !== 9)
     throw new Error('9 luot sai van phai con choi');
-  if (!replies[replies.length - 1].includes('Còn **1 lượt đoán**'))
-    throw new Error('phai hien so luot con lai: ' + replies[replies.length - 1]);
-  if (!replies[repliesBefore].includes('Còn **9 lượt đoán**') || !replies[repliesBefore].includes('chữ **G**'))
-    throw new Error('sai lan 1 phai goi y + con 9 luot: ' + replies[repliesBefore]);
+  if (replies.length !== repliesBefore) throw new Error('0.1.27 doan sai khong duoc rep');
   await msgCreate.execute(mkDtMsg('w9', wrongNames[9]));
   if (db.data.games['c-dt']) throw new Error('het 10 luot sai phai tu ket thuc van');
   if (sent.length !== sentBefore + 1 || !JSON.stringify(sent[sent.length - 1]).includes('hết lượt') ||
       !JSON.stringify(sent[sent.length - 1]).includes('Gia Cát Lượng'))
     throw new Error('het luot phai cong bo dap an cong khai');
-  if (replies.length !== repliesBefore + 9) throw new Error('luot sai thu 10 khong reply goi y nua');
+  if (replies.length !== repliesBefore) throw new Error('0.1.27 het luot chi cong bo, khong rep tung comment');
 
   const doantuongCmd = require('../src/commands/doantuong.js');
   if (doantuongCmd.deferEphemeral({ member: adminMember, channelId: 'c-trong', options: { getSubcommand: () => 'batdau' } }) !== false)
@@ -829,7 +827,7 @@ ok('sao lưu tự động (đúng giờ + chống gửi trùng)');
   if (doantuongCmd.deferEphemeral({ member: null, channelId: 'c', options: { getSubcommand: () => 'batdau' } }) !== true)
     throw new Error('doantuong khong phai admin: rieng tu');
   fs.rmSync(dtDir, { recursive: true, force: true });
-  ok('đoán tướng 0.1.25 (tối đa 10 lượt sai, hiện lượt còn lại, hết lượt tự kết thúc + công bố đáp án; ' + dt.GENERALS.length + ' tướng, không dấu/hoa thường/dính chữ, tên trong câu vẫn tính đúng, sai chính tả/dính chữ bị loại, câu dài/link không đáp án bỏ qua, gợi ý chữ cái đầu -> số từ -> nhắc lại cả hai, đoán trùng bỏ qua, đúng đóng ván +100 XP)');
+  ok('đoán tướng 0.1.27 (đoán sai chỉ thả ❌ không rep, gợi ý hiện ở tin mở ván, tối đa 10 lượt sai, hết lượt tự kết thúc + công bố đáp án; ' + dt.GENERALS.length + ' tướng, không dấu/hoa thường/dính chữ, tên trong câu vẫn tính đúng, sai chính tả/dính chữ bị loại, câu dài/link không đáp án bỏ qua, gợi ý chữ cái đầu -> số từ -> nhắc lại cả hai, đoán trùng bỏ qua, đúng đóng ván +100 XP)');
 
 
   // 0.1.26: chịu thua 2 người khác nhau + vòng quay + mốc mời + thăng cấp/danh hiệu + mention invite
@@ -844,7 +842,7 @@ ok('sao lưu tự động (đúng giờ + chống gửi trùng)');
   await msgCreate.execute(mkDtMsg('s2', 'Chiu Thua'));
   if (db.data.games['c-dt']) throw new Error('2 nguoi khac nhau chiu thua phai dong van');
   if (sent.length !== sentS + 1 || !JSON.stringify(sent[sent.length-1]).includes('Quan Vũ')) throw new Error('chiu thua phai cong bo dap an');
-  if (replies.length < repliesS + 1) throw new Error('nguoi dau chiu thua phai duoc ghi nhan');
+  if (replies.length !== repliesS) throw new Error('0.1.27 nguoi dau chiu thua khong rep, chi reaction');
 
   const spin = require('../src/services/vongquay');
   db.data.users.spin1 = { xp:0, checkin:{lastDate:'',streak:0,total:0} };
