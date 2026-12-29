@@ -3,6 +3,7 @@ const { SlashCommandBuilder } = require('discord.js');
 const db = require('../database');
 const config = require('../config');
 const { todayVN, dateVN, embed, respond } = require('../utils');
+const levels = require('../services/levels');
 
 module.exports = {
   // 0.1.19: trả lời riêng tư luôn (không spam chat chung), defer ephemeral
@@ -31,8 +32,8 @@ module.exports = {
     rec.checkin.lastDate = today;
     rec.checkin.total += 1;
     const bonus = Math.min(rec.checkin.streak * 5, 50);
-    rec.xp += config.checkinXp + bonus;
     db.save();
+    await levels.awardXp(interaction.member, interaction.user.id, config.checkinXp + bonus, 'điểm danh');
     return respond(interaction, {
       embeds: [
         embed(

@@ -12,7 +12,11 @@
 // Cần: quyền Manage Guild (Quản lý máy chủ) để đọc danh sách invite
 // + intent GuildInvites (đã có trong bộ intent đầy đủ ở index.js).
 const db = require('../database');
-const { findWelcomeLogChannel, isPrivateChannel } = require('./welcome');
+const { findWelcomeLogChannel, isPrivateChannel, formatUserRef } = require('./welcome');
+const levels = require('./levels');
+// 0.1.26: đua top mời bạn, thưởng XP 1 lần ở mốc đang còn 5/10/20.
+const INVITE_MILESTONES = [{count:5,xp:200},{count:10,xp:500},{count:20,xp:1000}];
+function checkMilestones(inviterId){const rec=db.user(inviterId);rec.inviteMilestones=Array.isArray(rec.inviteMilestones)?rec.inviteMilestones:[];const awarded=[];for(const m of INVITE_MILESTONES){if((rec.invites||0)>=m.count&&!rec.inviteMilestones.includes(m.count)){rec.inviteMilestones.push(m.count);awarded.push(m);}}return awarded;}
 
 function store() {
   if (!db.data.inviteLog || typeof db.data.inviteLog !== 'object') db.data.inviteLog = {};
@@ -72,7 +76,7 @@ function creditJoin(member, used) {
     }
     db.user(member.id).invitedBy = existing.inviterId || '';
     db.save();
-    return { type: 'rejoin', inviterId: existing.inviterId || '' };
+    return { type: 'rejoin', inviterId: existing.inviterId || '', milestones: existing.inviterId ? checkMilestones(existing.inviterId) : [] };
   }
   const inviterId = used && used.inviterId && used.inviterId !== member.id ? used.inviterId : '';
   log[member.id] = {
@@ -90,7 +94,9 @@ function creditJoin(member, used) {
     db.user(member.id).invitedBy = inviterId;
   }
   db.save();
-  return { type: inviterId ? 'new' : 'unknown', inviterId };
+  const milestones = inviterId ? checkMilestones(inviterId) : [];
+  if (milestones.length) db.save();
+  return { type: inviterId ? 'new' : 'unknown', inviterId, milestones };
 }
 
 // Rời server: trừ điểm đang còn của người mời đầu tiên, giữ lịch sử
@@ -143,5 +149,5 @@ function myInvites(userId) {
 
 module.exports = {
   snapshotInvites, detectUsedInvite, creditJoin, handleLeave,
-  leaderboard, myInvites, logAdmin,
+  leaderboard, myInvites, logAdmin, formatUserRef, INVITE_MILESTONES, checkMilestones,
 };

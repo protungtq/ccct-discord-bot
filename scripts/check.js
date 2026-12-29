@@ -500,7 +500,12 @@ ok('sao lưu tự động (đúng giờ + chống gửi trùng)');
   lg = logGuild(false);
   if (invitesSvc.logAdmin(lg, 'test') || lg._sent.length !== 0)
     throw new Error('kênh công khai tuyệt đối không ghi log invite');
-  ok('tracklog invite (uses diff/link 1 lần, chống farm join-leave-join, log admin riêng)');
+  // 0.1.26: fetch trước mention, kèm tag; fetch hỏng ghi tên + ID chữ thường
+  const refOk = await invitesSvc.formatUserRef({ members: { fetch: async (id) => ({ user: { tag: 'inviter#1' } }) } }, 'inv1');
+  if (refOk !== '<@inv1> (inviter#1)') throw new Error('formatUserRef fetch ok sai: ' + refOk);
+  const refFail = await invitesSvc.formatUserRef({ members: { fetch: async () => { throw new Error('x'); } }, client: { users: { fetch: async () => { throw new Error('y'); } } } }, 'inv9', 'nguoi-moi');
+  if (refFail !== 'nguoi-moi (inv9)') throw new Error('formatUserRef fallback sai: ' + refFail);
+  ok('tracklog invite 0.1.26 (uses diff/link 1 lần, chống farm, log admin riêng, fetch trước mention + fallback tên/ID không unknown)');
   fs.rmSync(invDir, { recursive: true, force: true });
 
 
@@ -825,6 +830,65 @@ ok('sao lưu tự động (đúng giờ + chống gửi trùng)');
     throw new Error('doantuong khong phai admin: rieng tu');
   fs.rmSync(dtDir, { recursive: true, force: true });
   ok('đoán tướng 0.1.25 (tối đa 10 lượt sai, hiện lượt còn lại, hết lượt tự kết thúc + công bố đáp án; ' + dt.GENERALS.length + ' tướng, không dấu/hoa thường/dính chữ, tên trong câu vẫn tính đúng, sai chính tả/dính chữ bị loại, câu dài/link không đáp án bỏ qua, gợi ý chữ cái đầu -> số từ -> nhắc lại cả hai, đoán trùng bỏ qua, đúng đóng ván +100 XP)');
+
+
+  // 0.1.26: chịu thua 2 người khác nhau + vòng quay + mốc mời + thăng cấp/danh hiệu + mention invite
+  if (!dt.isSurrender('Chịu Thua') || !dt.isSurrender('chiu thua!') || dt.isSurrender('chịu thua rồi') || dt.isSurrender('thua'))
+    throw new Error('isSurrender chuan hoa sai');
+  db.data.games['c-dt'] = { type: 'doantuong', answer: 'Quan Vũ', wrongCount: 0, guesses: [], surrenderedBy: [] };
+  db.save();
+  const sentS = sent.length, repliesS = replies.length;
+  await msgCreate.execute(mkDtMsg('s1', 'chịu thua'));
+  await msgCreate.execute(mkDtMsg('s1', 'CHIU THUA')); // cùng người: không đóng
+  if (!db.data.games['c-dt'] || db.data.games['c-dt'].wrongCount !== 0) throw new Error('1 nguoi chiu thua khong duoc dong/tinh luot');
+  await msgCreate.execute(mkDtMsg('s2', 'Chiu Thua'));
+  if (db.data.games['c-dt']) throw new Error('2 nguoi khac nhau chiu thua phai dong van');
+  if (sent.length !== sentS + 1 || !JSON.stringify(sent[sent.length-1]).includes('Quan Vũ')) throw new Error('chiu thua phai cong bo dap an');
+  if (replies.length < repliesS + 1) throw new Error('nguoi dau chiu thua phai duoc ghi nhan');
+
+  const spin = require('../src/services/vongquay');
+  db.data.users.spin1 = { xp:0, checkin:{lastDate:'',streak:0,total:0} };
+  const sp1 = spin.spin('spin1', [], 0.01);
+  if (!sp1.ok || sp1.type !== 'xp' || sp1.amount !== 10) throw new Error('vong quay XP sai');
+  if (spin.spin('spin1', [], 0.01).ok) throw new Error('vong quay phai 1 lan/ngay');
+  const gcSvc = require('../src/services/giftcode');
+  gcSvc.addCodes(['SPINCODE1'], 'VONGQUAY');
+  const sp2 = spin.spin('spin2', [], 0.99);
+  if (!sp2.ok || sp2.type !== 'giftcode' || sp2.code !== 'SPINCODE1') throw new Error('vong quay giftcode sai');
+  const sp3 = spin.spin('spin3', [], 0.99);
+  if (!sp3.ok || sp3.type !== 'xp' || sp3.amount !== 50) throw new Error('het giftcode vong quay phai doi XP');
+
+  const invitesSvcNew = require('../src/services/invites');
+  db.data.users.inv1 = { xp:0, invites:5, checkin:{lastDate:'',streak:0,total:0} };
+  const ms = invitesSvcNew.checkMilestones('inv1');
+  if (ms.length !== 1 || ms[0].count !== 5 || ms[0].xp !== 200) throw new Error('moc moi 5 sai');
+  if (invitesSvcNew.checkMilestones('inv1').length !== 0) throw new Error('moc moi khong duoc thuong lai');
+  db.data.users.inv1.invites = 20;
+  const ms2 = invitesSvcNew.checkMilestones('inv1');
+  if (ms2.length !== 2 || ms2[0].xp !== 500 || ms2[1].xp !== 1000) throw new Error('moc moi 10/20 sai');
+
+  const levels = require('../src/services/levels');
+  if (levels.titleForLevel(2) !== null || levels.titleForLevel(3).name !== 'Cao Thủ' || levels.titleForLevel(15).name !== 'Huyền Thoại')
+    throw new Error('danh hieu theo cap sai');
+  const titleRoles = new Map();
+  const heldRoles = new Set();
+  const dmLevel = [];
+  const fakeLevelMember = { id:'lv1', guild:{ roles:{ cache:{ find:(fn)=>[...titleRoles.values()].find(fn) },
+      create: async ({name})=>{ const r={id:'role-'+name,name}; titleRoles.set(r.id,r); return r; } } },
+    roles:{ cache:{ has:(id)=>heldRoles.has(id) }, add:async(r)=>heldRoles.add(r.id), remove:async(r)=>heldRoles.delete(r.id) },
+    send: async (t)=>dmLevel.push(t) };
+  db.data.users.lv1 = { xp:800, checkin:{lastDate:'',streak:0,total:0} }; // cấp 2
+  const lvRes = await levels.awardXp(fakeLevelMember, 'lv1', 100, 'test'); // 900 -> cấp 3
+  if (!lvRes.leveled || lvRes.after !== 3 || !heldRoles.has('role-Cao Thủ') || dmLevel.length !== 1 || !dmLevel[0].includes('Cao Thủ'))
+    throw new Error('thang cap DM + danh hieu sai');
+
+  const welcomeSvc = require('../src/services/welcome');
+  const refOk126 = await welcomeSvc.formatUserRef({ members:{ fetch: async (id)=>({ user:{ tag:'nick#1' } }) } }, '123');
+  if (!refOk126.includes('<@123>') || !refOk126.includes('nick#1')) throw new Error('formatUserRef fetch duoc sai');
+  const refBad126 = await welcomeSvc.formatUserRef({ members:{ fetch: async ()=>{ throw new Error('Unknown Member'); } },
+    client:{ users:{ fetch: async ()=>{ throw new Error('Unknown User'); } } } }, '456', 'nick-cu');
+  if (refBad126 !== 'nick-cu (456)' || refBad126.includes('<@')) throw new Error('formatUserRef hong phai chu thuong: ' + refBad126);
+  ok('0.1.26 (chịu thua 2 người khác nhau đóng ván không tính lượt, vòng quay 1 lần/ngày XP/giftcode, mốc mời 5/10/20 thưởng 1 lần, thăng cấp DM + danh hiệu, mention invite fetch/tag/chữ thường)');
 
   console.log('\nTẤT CẢ ' + pass + ' MỤC KIỂM TRA ĐỀU QUA');
 })().catch((e) => { console.error(e); process.exit(1); });

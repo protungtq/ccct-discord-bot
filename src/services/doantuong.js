@@ -126,6 +126,9 @@ function hintForWrongCount(name, wrongCount) {
   return letter + '. ' + words + '.';
 }
 
+// 0.1.26: bình luận đúng "chịu thua" (hoa/thường, có/không dấu, dấu câu quanh) để xin đóng ván.
+function isSurrender(content){return normalizeName(content).replace(/[^a-z0-9]+/g,' ').trim()==='chiu thua';}
+
 // 0.1.25: mỗi ván tối đa 10 lượt đoán sai, hết lượt tự kết thúc.
 const MAX_WRONG = 10;
 
@@ -140,6 +143,7 @@ module.exports = {
   normalizeName,
   isCorrectGuess,
   containsCorrectGuess,
+  isSurrender,
   looksLikeGuess,
   firstLetter,
   wordCount,

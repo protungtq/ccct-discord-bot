@@ -1,0 +1,8 @@
+Điêu Thuyền 0.1.26 (29/12/2026) — giữ nguyên tính năng cũ, chỉ thêm mới
+
+- Đoán tướng: 2 người khác nhau bình luận "chịu thua" (hoa/thường, có/không dấu) tự đóng ván, công bố đáp án, không tính lượt đoán.
+- Sửa nhật ký invite @người-dùng-không-xác-định: fetch member/user trước khi mention kèm tag; hỏng thì tên+ID chữ thường.
+- Đua top mời bạn: mốc 5/10/20 thành viên đang còn thưởng 200/500/1000 XP, mỗi mốc 1 lần.
+- /vongquay 1 lần/ngày: XP hoặc giftcode VONGQUAY (nạp mã: /giftcode them chiendich:VONGQUAY).
+- Thăng cấp: DM riêng + danh hiệu tự động cấp 3/5/10/15 (Cao Thủ/Anh Hùng/Đại Anh Hùng/Huyền Thoại), cần quyền Quản lý vai trò.
+- Bố: Botkeep Sync Merge (không Replace) -> Restart, log hiện 0.1.26. Không gỡ Tickets v2.

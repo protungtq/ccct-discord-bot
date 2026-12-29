@@ -3,6 +3,7 @@ const { Events } = require('discord.js');
 const invitesService = require('../services/invites');
 const { assignNewbieRole } = require('../services/verify');
 const { deliverWelcome } = require('../services/welcome');
+const levels = require('../services/levels');
 
 module.exports = {
   name: Events.GuildMemberAdd,
@@ -19,14 +20,23 @@ module.exports = {
       const res = invitesService.creditJoin(member, used);
       if (client.inviteCache) client.inviteCache.set(member.guild.id, nowMap);
       const who = member.user.tag + ' (' + member.id + ')';
+      const inviterRef = res.inviterId ? await invitesService.formatUserRef(member.guild, res.inviterId) : '';
+      if (res.milestones && res.milestones.length && res.inviterId) {
+        let inviterMember = null;
+        try { inviterMember = await member.guild.members.fetch(res.inviterId); } catch (e) {}
+        for (const m of res.milestones) {
+          await levels.awardXp(inviterMember, res.inviterId, m.xp, 'mời đủ ' + m.count + ' thành viên');
+          invitesService.logAdmin(member.guild, '🏆 [invite] ' + inviterRef + ' đạt mốc mời ' + m.count + ' thành viên, thưởng ' + m.xp + ' XP');
+        }
+      }
       if (res.type === 'new') {
         invitesService.logAdmin(member.guild,
-          '📨 [invite] ' + who + ' vào server qua link của <@' + res.inviterId + '>' +
+          '📨 [invite] ' + who + ' vào server qua link của ' + inviterRef +
           (used && used.code ? ' (mã ' + used.code + ')' : ''));
       } else if (res.type === 'rejoin') {
         invitesService.logAdmin(member.guild,
           '📨 [invite] ' + who + ' vào lại server' +
-          (res.inviterId ? ', credit giữ cho người mời đầu tiên <@' + res.inviterId + '> (không tính thêm)' : ''));
+          (res.inviterId ? ', credit giữ cho người mời đầu tiên ' + inviterRef + ' (không tính thêm)' : ''));
       } else {
         invitesService.logAdmin(member.guild,
           '📨 [invite] ' + who + ' vào server, không xác định được link mời (link vanity/khám phá hoặc bot thiếu quyền Manage Guild)');

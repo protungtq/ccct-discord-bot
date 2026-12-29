@@ -4,6 +4,7 @@ const db = require('../database');
 const config = require('../config');
 const { embed, isAdmin, modLog } = require('../utils');
 const doantuong = require('../services/doantuong');
+const levels = require('../services/levels');
 
 const flood = new Map(); // userId -> [timestamps]
 const guessCooldown = new Map(); // channelId:userId -> timestamp đoán tướng gần nhất
@@ -19,10 +20,9 @@ module.exports = {
       const guess = parseInt(message.content.trim(), 10);
       if (guess >= 1 && guess <= game.max) {
         if (guess === game.secret) {
-          const rec = db.user(message.author.id);
-          rec.xp += 100;
           delete db.data.games[message.channelId];
           db.save();
+          await levels.awardXp(message.member, message.author.id, 100, 'đoán số');
           await message.channel.send({
             embeds: [
               embed(
@@ -48,6 +48,23 @@ module.exports = {
     // 0.1.24: tên tướng nằm trong câu ("Phan Chương thì sao", "Phan Chương
     // đúng không?") vẫn tính đoán đúng. Câu dài/link không chứa đáp án thì
     // bỏ qua như chat thường, chỉ tin dạng tên tướng mới tính lượt đoán sai.
+    // 0.1.26: 2 người KHÁC NHAU bình luận "chịu thua" -> tự đóng ván,
+    // công bố đáp án, không tính lượt đoán sai.
+    if (game && game.type === 'doantuong' && doantuong.isSurrender(message.content)) {
+      game.surrenderedBy = Array.isArray(game.surrenderedBy) ? game.surrenderedBy : [];
+      if (!game.surrenderedBy.includes(message.author.id)) game.surrenderedBy.push(message.author.id);
+      if (game.surrenderedBy.length >= 2) {
+        const answer = game.answer;
+        delete db.data.games[message.channelId];
+        db.save();
+        await message.channel.send({ embeds: [embed('Đoán tướng: chịu thua!', 'Đã có **2 người chịu thua**. Đáp án là vị tướng **' + answer + '**. Ván chơi kết thúc.', 0xef4444)] });
+      } else {
+        db.save();
+        await message.reply('Đã ghi nhận **1 người chịu thua**. Cần thêm **1 người khác** bình luận "chịu thua" nữa để đóng ván và công bố đáp án.').catch(() => {});
+      }
+      return;
+    }
+
     if (
       game &&
       game.type === 'doantuong' &&
@@ -69,10 +86,9 @@ module.exports = {
       }
       if (correct) {
         const answer = game.answer;
-        const rec = db.user(message.author.id);
-        rec.xp += 100;
         delete db.data.games[message.channelId];
         db.save();
+        await levels.awardXp(message.member, message.author.id, 100, 'đoán tướng');
         await message.channel.send({
           embeds: [
             embed(
@@ -142,9 +158,9 @@ module.exports = {
     const rec = db.user(message.author.id);
     if (now - rec.lastXpAt >= config.xpCooldownMs) {
       const [min, max] = config.xpPerMessage;
-      rec.xp += Math.floor(min + Math.random() * (max - min + 1));
+      const gained = Math.floor(min + Math.random() * (max - min + 1));
       rec.lastXpAt = now;
-      db.save();
+      await levels.awardXp(message.member, message.author.id, gained, 'chat');
     }
   },
 };

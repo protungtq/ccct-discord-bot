@@ -1,4 +1,4 @@
-# Bot Discord CCCT — v0.1.25
+# Bot Discord CCCT — v0.1.26
 
 Bot discord.js nhiều chức năng cho cộng đồng CCCT, viết dạng module: mỗi tính năng một file trong `src/commands` / `src/events`, dữ liệu lưu file JSON (`data/db.json`).
 
@@ -75,3 +75,11 @@ Repo này chứa code nguồn để nền tảng host tự `npm install` rồi c
 - `/tuong` tra cứu tướng — chờ dữ liệu tướng từ NPH (công bố từ 1/11).
 - Panel điểm danh bằng nút bấm cạnh tranh với bản lệnh.
 - Chuyển lớp dữ liệu JSON → SQLite khi cộng đồng lớn (vài nghìn member).
+
+
+## 0.1.26
+- Đoán tướng: 2 người khác nhau bình luận "chịu thua" tự đóng ván, công bố đáp án, không tính lượt.
+- Sửa nhật ký invite hiện @không xác định: fetch member/user, kèm tag, hỏng thì ghi tên+ID chữ thường.
+- Đua top mời bạn: mốc đang còn 5/10/20 thưởng 200/500/1000 XP (1 lần/mốc).
+- `/vongquay`: 1 lần/ngày, XP hoặc giftcode chiến dịch VONGQUAY (admin nạp mã bằng /giftcode them chiendich:VONGQUAY).
+- Thăng cấp: DM riêng + danh hiệu tự động Cao Thủ (cấp 3), Anh Hùng (5), Đại Anh Hùng (10), Huyền Thoại (15); bot cần quyền Quản lý vai trò và role bot nằm trên các danh hiệu.

@@ -228,6 +228,26 @@ async function sweepStaleWelcomeChannels(guild, now) {
   return removed;
 }
 
+
+// 0.1.26: mention trần <@id> khi client chưa cache user sẽ hiện
+// "@người-dùng-không-xác-định". Fetch member/user trước, kèm tag chữ
+// thường sau mention; fetch hỏng thì ghi tên + ID chữ thường, không mention.
+async function formatUserRef(guild, id, fallbackName) {
+  const sid = String(id || '');
+  if (!sid) return fallbackName || 'thành viên';
+  try {
+    const m = guild && guild.members && guild.members.fetch
+      ? await guild.members.fetch(sid) : null;
+    if (m && m.user) return '<@' + sid + '> (' + (m.user.tag || m.user.username || sid) + ')';
+  } catch (e) {}
+  try {
+    const u = guild && guild.client && guild.client.users && guild.client.users.fetch
+      ? await guild.client.users.fetch(sid) : null;
+    if (u) return '<@' + sid + '> (' + (u.tag || u.username || sid) + ')';
+  } catch (e) {}
+  return (fallbackName || 'thành viên') + ' (' + sid + ')';
+}
+
 // Trả về { dm, channel, logged } để test/log.
 async function deliverWelcome(member) {
   const result = { dm: false, channel: null, logged: false };
@@ -262,7 +282,7 @@ async function deliverWelcome(member) {
           ? ' — DM bị khóa, đã tạo kênh chào riêng ' + '<#' + result.channel.id + '>' + '.'
           : ' — DM bị khóa và tạo kênh riêng cũng hỏng, admin hỗ trợ tay giúp.';
       await logChannel.send({
-        content: '👋 Thành viên mới: ' + member.toString() + how,
+        content: '👋 Thành viên mới: ' + await formatUserRef(member.guild, member.id, member.user && member.user.tag) + how,
         allowedMentions: { parse: [] },
       });
       result.logged = true;
@@ -282,6 +302,7 @@ async function deliverWelcome(member) {
 
 module.exports = {
   buildWelcomeText,
+  formatUserRef,
   buildWelcomeTextFresh,
   channelMention,
   resolveWelcomeChannels,
