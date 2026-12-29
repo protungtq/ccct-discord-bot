@@ -121,10 +121,14 @@ module.exports = {
             ],
           });
         } else {
-          // 0.1.27: đoán sai chỉ thả ❌, không rep từng comment gây rác.
-          // Gợi ý chữ cái đầu + số từ đã hiện ngay trong tin mở ván.
+          // 0.1.27: chỉ rep 2 đợt gợi ý đầu (sai lần 1: chữ cái đầu,
+          // sai lần 2: số từ); các lượt sai sau chỉ thả ❌, không rep rác.
           db.save();
-          await message.react('❌').catch(() => {});
+          if (game.wrongCount <= 2) {
+            await message.reply('Chưa đúng rồi! ' + doantuong.hintForWrongCount(game.answer, game.wrongCount) + ' Còn **' + remaining + ' lượt đoán**.').catch(() => {});
+          } else {
+            await message.react('❌').catch(() => {});
+          }
         }
       }
       return;

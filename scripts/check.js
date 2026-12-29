@@ -776,13 +776,13 @@ ok('sao lưu tự động (đúng giờ + chống gửi trùng)');
     react: async (x) => { reactions.push(x); },
   });
   await msgCreate.execute(mkDtMsg('u1', 'Tào Tháo'));
-  if (replies.length !== 0 || reactions.length !== 1 || reactions[0] !== '❌') throw new Error('0.1.27 sai chi tha ❌ khong rep');
+  if (replies.length !== 1 || !replies[0].includes('chữ **G**') || reactions.length !== 0) throw new Error('0.1.27 sai lan 1 rep goi y 1');
   await msgCreate.execute(mkDtMsg('u2', 'tao thao')); // đoán trùng (không dấu) -> bỏ qua
-  if (replies.length !== 0 || reactions.length !== 1 || db.data.games['c-dt'].wrongCount !== 1) throw new Error('doan trung khong duoc tinh luot sai');
+  if (replies.length !== 1 || reactions.length !== 0 || db.data.games['c-dt'].wrongCount !== 1) throw new Error('doan trung khong duoc tinh luot sai');
   await msgCreate.execute(mkDtMsg('u2', 'Lưu Bị'));
-  if (replies.length !== 0 || reactions.length !== 2) throw new Error('0.1.27 sai lan 2 chi tha ❌');
+  if (replies.length !== 2 || !replies[1].includes('**3 từ**') || reactions.length !== 0) throw new Error('0.1.27 sai lan 2 rep goi y 2');
   await msgCreate.execute(mkDtMsg('u3', 'Quan Vũ'));
-  if (replies.length !== 0 || reactions.length !== 3) throw new Error('0.1.27 sai lan 3 chi tha ❌');
+  if (replies.length !== 2 || reactions.length !== 1 || reactions[0] !== '❌') throw new Error('0.1.27 sai lan 3+ chi tha ❌');
   await msgCreate.execute(mkDtMsg('u4', 'gia cat luong')); // đúng, không dấu
   if (db.data.games['c-dt']) throw new Error('doan dung phai tu dong van');
   if (!db.data.users.u4 || db.data.users.u4.xp !== 100) throw new Error('doan dung phai +100 XP');
@@ -794,7 +794,7 @@ ok('sao lưu tự động (đúng giờ + chống gửi trùng)');
   db.save();
   await msgCreate.execute(mkDtMsg('u5', 'anh em oi van nay kho qua nhi'));
   await msgCreate.execute(mkDtMsg('u6', 'https://example.com/abc'));
-  if (replies.length !== 0 || !db.data.games['c-dt'] || db.data.games['c-dt'].wrongCount !== 0)
+  if (replies.length !== 2 || !db.data.games['c-dt'] || db.data.games['c-dt'].wrongCount !== 0)
     throw new Error('cau dai/link khong dap an phai bo qua, khong tinh luot sai');
   await msgCreate.execute(mkDtMsg('u7', 'Phan Chương đúng không?'));
   if (db.data.games['c-dt']) throw new Error('ten trong cau dung phai tu dong van');
@@ -811,13 +811,13 @@ ok('sao lưu tự động (đúng giờ + chống gửi trùng)');
   for (let i = 0; i < 9; i++) await msgCreate.execute(mkDtMsg('w' + i, wrongNames[i]));
   if (!db.data.games['c-dt'] || db.data.games['c-dt'].wrongCount !== 9)
     throw new Error('9 luot sai van phai con choi');
-  if (replies.length !== repliesBefore) throw new Error('0.1.27 doan sai khong duoc rep');
+  if (replies.length !== repliesBefore + 2) throw new Error('0.1.27 chi rep 2 dot goi y');
   await msgCreate.execute(mkDtMsg('w9', wrongNames[9]));
   if (db.data.games['c-dt']) throw new Error('het 10 luot sai phai tu ket thuc van');
   if (sent.length !== sentBefore + 1 || !JSON.stringify(sent[sent.length - 1]).includes('hết lượt') ||
       !JSON.stringify(sent[sent.length - 1]).includes('Gia Cát Lượng'))
     throw new Error('het luot phai cong bo dap an cong khai');
-  if (replies.length !== repliesBefore) throw new Error('0.1.27 het luot chi cong bo, khong rep tung comment');
+  if (replies.length !== repliesBefore + 2) throw new Error('0.1.27 het luot chi cong bo, khong rep tung comment');
 
   const doantuongCmd = require('../src/commands/doantuong.js');
   if (doantuongCmd.deferEphemeral({ member: adminMember, channelId: 'c-trong', options: { getSubcommand: () => 'batdau' } }) !== false)
@@ -827,7 +827,7 @@ ok('sao lưu tự động (đúng giờ + chống gửi trùng)');
   if (doantuongCmd.deferEphemeral({ member: null, channelId: 'c', options: { getSubcommand: () => 'batdau' } }) !== true)
     throw new Error('doantuong khong phai admin: rieng tu');
   fs.rmSync(dtDir, { recursive: true, force: true });
-  ok('đoán tướng 0.1.27 (đoán sai chỉ thả ❌ không rep, gợi ý hiện ở tin mở ván, tối đa 10 lượt sai, hết lượt tự kết thúc + công bố đáp án; ' + dt.GENERALS.length + ' tướng, không dấu/hoa thường/dính chữ, tên trong câu vẫn tính đúng, sai chính tả/dính chữ bị loại, câu dài/link không đáp án bỏ qua, gợi ý chữ cái đầu -> số từ -> nhắc lại cả hai, đoán trùng bỏ qua, đúng đóng ván +100 XP)');
+  ok('đoán tướng 0.1.27 (sai 2 lượt đầu rep gợi ý, sau chỉ thả ❌, luật chơi ghi ở tin mở ván, tối đa 10 lượt sai, hết lượt tự kết thúc + công bố đáp án; ' + dt.GENERALS.length + ' tướng, không dấu/hoa thường/dính chữ, tên trong câu vẫn tính đúng, sai chính tả/dính chữ bị loại, câu dài/link không đáp án bỏ qua, gợi ý chữ cái đầu -> số từ -> nhắc lại cả hai, đoán trùng bỏ qua, đúng đóng ván +100 XP)');
 
 
   // 0.1.26: chịu thua 2 người khác nhau + vòng quay + mốc mời + thăng cấp/danh hiệu + mention invite

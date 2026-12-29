@@ -53,8 +53,9 @@ module.exports = {
             'Bot đã chọn ngẫu nhiên **1 vị tướng Tam Quốc**. Chat **tên tướng** vào kênh này để đoán ' +
               '(chấp nhận chữ hoa/thường, có dấu hoặc không dấu, tên nằm trong câu như "… thì sao?" ' +
               'vẫn tính, nhưng phải đúng chính tả).\n' +
-              'Gợi ý: tên tướng bắt đầu bằng chữ **' + doantuong.firstLetter(answer) + '**, gồm **' + doantuong.wordCount(answer) + ' từ**. Đoán sai bot chỉ thả ❌, không rep từng comment. Mỗi ván tối đa **10 lượt đoán sai**, ' +
-              'hết lượt ván tự kết thúc và công bố đáp án. Có **2 người khác nhau** bình luận "chịu thua" ván cũng tự đóng. Đoán đúng nhận **100 XP**!',
+              '**Luật chơi:** tối đa **10 lượt đoán sai**, hết lượt ván tự kết thúc và công bố đáp án. ' +
+              'Sai 2 lượt đầu bot rep gợi ý (chữ cái đầu, rồi số từ), các lượt sai sau bot chỉ thả ❌ không rep từng comment. ' +
+              'Có **2 người khác nhau** bình luận "chịu thua" ván tự đóng và công bố đáp án. Đoán đúng nhận **100 XP**!',
             0xf59e0b
           ),
         ],
